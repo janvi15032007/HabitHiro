@@ -1,0 +1,230 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Journal{% endblock %}
+{% block extra_css %}
+<style>
+.mood-filter-btn { border-radius:99px; padding:5px 14px; font-size:.8rem; font-weight:600;
+  border:1.5px solid var(--border); background:var(--surface); color:var(--text-muted);
+  cursor:pointer; transition:all .18s; }
+.mood-filter-btn.active, .mood-filter-btn:hover { background:var(--gradient-primary); color:#fff; border-color:transparent; }
+.date-chip { border-radius:99px; padding:4px 12px; font-size:.75rem; font-weight:600;
+  border:1.5px solid var(--border); background:var(--surface); color:var(--text-muted);
+  cursor:pointer; transition:all .15s; }
+.date-chip.active, .date-chip:hover { background:var(--gradient-primary); color:#fff; border-color:transparent; }
+.journal-card { border-radius:16px; transition:transform .2s; }
+.journal-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.07); }
+#customDateRow { display:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-black mb-0">Journal</h4>
+    <p class="text-muted small mb-0" id="resultsCount">
+      {{ total }} entr{{ 'y' if total == 1 else 'ies' }}
+    </p>
+  </div>
+  <a href="{{ url_for('user.journal_new') }}" class="btn btn-gradient rounded-pill px-4 fw-bold">
+    <i class="fa-solid fa-pen me-2"></i>New Entry
+  </a>
+</div>
+
+<!-- Filter form -->
+<form method="GET" action="{{ url_for('user.journal_search') }}" id="journalFilterForm">
+  <!-- Search -->
+  <div class="card border-0 p-3 mb-3">
+    <div class="input-group">
+      <span class="input-group-text bg-transparent border-end-0">
+        <i class="fa-solid fa-search text-muted"></i>
+      </span>
+      <input type="text" name="q" id="searchInput" class="form-control border-start-0 ps-0"
+             placeholder="Search entries by title, content, or tag…"
+             value="{{ q or '' }}" autocomplete="off">
+      {% if q %}
+      <a href="{{ url_for('user.journal_search') }}" class="btn btn-outline-secondary border-start-0" title="Clear">
+        <i class="fa-solid fa-xmark"></i>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Mood filter row -->
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+    <span class="text-muted small fw-semibold me-1">Mood:</span>
+    {% set mood_opts = [
+      ('', 'All Moods', ''),
+      ('happy',   '😄 Happy',   '#10b981'),
+      ('good',    '🙂 Good',    '#6366f1'),
+      ('neutral', '😐 Neutral', '#94a3b8'),
+      ('sad',     '😔 Sad',     '#f59e0b'),
+      ('stressed','😤 Stressed','#ef4444'),
+    ] %}
+    {% for val, label, color in mood_opts %}
+    <button type="submit" name="mood" value="{{ val }}"
+            class="mood-filter-btn {{ 'active' if mood == val else '' }}"
+            formaction="{{ url_for('user.journal_search') }}"
+            onclick="this.form.querySelector('[name=mood]').value='{{ val }}'">
+      {{ label }}
+      {% if val and mood_counts %}
+        <span class="ms-1 opacity-75">({{ mood_counts.get(val, 0) }})</span>
+      {% endif %}
+    </button>
+    {% endfor %}
+    <input type="hidden" name="mood" value="{{ mood or '' }}">
+  </div>
+
+  <!-- Date range row -->
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+    <span class="text-muted small fw-semibold me-1">Date:</span>
+    {% for rval, rlabel in [('', 'All Time'), ('today', 'Today'), ('7', 'Last 7 Days'), ('30', 'Last 30 Days'), ('custom', 'Custom')] %}
+    <button type="submit" name="range" value="{{ rval }}"
+            class="date-chip {{ 'active' if date_range == rval else '' }}"
+            {% if rval == 'custom' %}onclick="toggleCustom(event)"{% endif %}>
+      {{ rlabel }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- Custom date range -->
+  <div id="customDateRow" class="mb-3 {{ '' if date_range != 'custom' else '' }}" {% if date_range == 'custom' %}style="display:flex;"{% endif %}>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      <input type="hidden" name="range" value="custom" id="customRangeHidden" style="display:none;">
+      <input type="date" name="start" class="form-control" style="max-width:160px;"
+             value="{{ start_str or '' }}">
+      <span class="text-muted">to</span>
+      <input type="date" name="end" class="form-control" style="max-width:160px;"
+             value="{{ end_str or '' }}">
+      <button type="submit" class="btn btn-primary rounded-3 px-3 fw-semibold">Apply</button>
+    </div>
+  </div>
+
+  <!-- Sort -->
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-4">
+    <span class="text-muted small fw-semibold me-1">Sort:</span>
+    <select name="sort" class="form-select form-select-sm w-auto rounded-pill" onchange="this.form.submit()">
+      <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>Newest First</option>
+      <option value="oldest" {{ 'selected' if sort == 'oldest' else '' }}>Oldest First</option>
+    </select>
+    <!-- preserve other filters when sort changes -->
+    <input type="hidden" name="q"     value="{{ q or '' }}">
+    <input type="hidden" name="mood"  value="{{ mood or '' }}">
+    <input type="hidden" name="range" value="{{ date_range or '' }}">
+    {% if start_str %}<input type="hidden" name="start" value="{{ start_str }}">{% endif %}
+    {% if end_str   %}<input type="hidden" name="end"   value="{{ end_str }}">{% endif %}
+  </div>
+</form>
+
+{% set mood_emoji  = {'happy':'😄','good':'🙂','neutral':'😐','sad':'😔','stressed':'😤'} %}
+{% set mood_color  = {'happy':'#10b981','good':'#6366f1','neutral':'#94a3b8','sad':'#f59e0b','stressed':'#ef4444'} %}
+
+{% if entries %}
+<div class="row g-3">
+  {% for entry in entries %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card border-0 p-4 h-100 journal-card"
+         style="border-left:4px solid {{ mood_color.get(entry.mood,'#6366f1') }} !important;">
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <div>
+          {% if entry.title %}<h6 class="fw-bold mb-0">{{ entry.title }}</h6>{% endif %}
+          <p class="text-muted mb-0" style="font-size:.75rem;">{{ entry.entry_date.strftime('%B %d, %Y') }}</p>
+        </div>
+        <span style="font-size:1.4rem;" title="{{ entry.mood|capitalize }}">
+          {{ mood_emoji.get(entry.mood,'😐') }}
+        </span>
+      </div>
+      <p class="text-muted small mb-3"
+         style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+        {{ entry.content }}
+      </p>
+      {% if entry.tags %}
+      <div class="mb-3 d-flex flex-wrap gap-1">
+        {% for tag in entry.tags.split(',') if tag.strip() %}
+        <span class="badge rounded-pill"
+              style="background:var(--bg);color:var(--text-muted);border:1px solid var(--border);font-size:.65rem;">
+          #{{ tag.strip() }}
+        </span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="mt-auto d-flex gap-2">
+        <a href="{{ url_for('user.journal_edit', entry_id=entry.id) }}"
+           class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold flex-grow-1">
+          <i class="fa-solid fa-pen me-1"></i>Edit
+        </a>
+        <form method="POST" action="{{ url_for('user.journal_delete', entry_id=entry.id) }}"
+              onsubmit="return confirm('Delete this entry?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav class="mt-4 d-flex justify-content-center">
+  <ul class="pagination">
+    {% if page > 1 %}
+    <li class="page-item">
+      <a class="page-link rounded-pill me-1" href="{{ url_for('user.journal_search', q=q, mood=mood, range=date_range, start=start_str, end=end_str, sort=sort, page=page-1) }}">‹ Prev</a>
+    </li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ page }} / {{ total_pages }}</span></li>
+    {% if page < total_pages %}
+    <li class="page-item">
+      <a class="page-link rounded-pill ms-1" href="{{ url_for('user.journal_search', q=q, mood=mood, range=date_range, start=start_str, end=end_str, sort=sort, page=page+1) }}">Next ›</a>
+    </li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+  {% if q or mood or date_range %}
+  <i class="fa-solid fa-magnifying-glass text-muted" style="font-size:3rem;opacity:.3;"></i>
+  <h5 class="mt-3 fw-bold">No entries match your filters</h5>
+  <p class="text-muted mb-4">Try a different search, mood, or date range.</p>
+  <a href="{{ url_for('user.journal_search') }}" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+    <i class="fa-solid fa-rotate-left me-2"></i>Clear Filters
+  </a>
+  {% else %}
+  <i class="fa-solid fa-book-open text-muted" style="font-size:3rem;opacity:.3;"></i>
+  <h5 class="mt-3 fw-bold">Your journal is empty</h5>
+  <p class="text-muted mb-4">Start writing to track your thoughts and progress.</p>
+  <a href="{{ url_for('user.journal_new') }}" class="btn btn-gradient rounded-pill px-5">
+    Write First Entry
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Show custom date row when "Custom" is clicked
+function toggleCustom(e) {
+  e.preventDefault();
+  const row = document.getElementById('customDateRow');
+  const show = row.style.display === 'none' || row.style.display === '';
+  row.style.display = show ? 'flex' : 'none';
+  document.querySelectorAll('.date-chip').forEach(c => c.classList.remove('active'));
+  if (show) e.target.classList.add('active');
+}
+
+// Mood filter buttons — clicking one submits the form with that mood value
+document.querySelectorAll('.mood-filter-btn').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.preventDefault();
+    const form  = document.getElementById('journalFilterForm');
+    const hidden = form.querySelector('input[name="mood"]');
+    if (hidden) hidden.value = this.value;
+    form.submit();
+  });
+});
+</script>
+{% endblock %}

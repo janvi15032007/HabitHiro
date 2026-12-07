@@ -1,0 +1,65 @@
+<aside class="sidebar admin-sidebar" id="sidebar">
+    <div class="sidebar-header text-center py-4">
+        <i class="fa-solid fa-shield-halved fs-2 text-warning mb-2"></i>
+        <p class="fw-bold mb-0 text-white small">Admin Panel</p>
+        <p class="text-muted-light" style="font-size:0.75rem;">{{ current_user.username }}</p>
+    </div>
+    <nav class="sidebar-nav mt-2">
+        <p class="sidebar-section-label">MAIN</p>
+        <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+        </a>
+        <p class="sidebar-section-label mt-3">MANAGEMENT</p>
+        <a href="{{ url_for('admin.users') }}" class="sidebar-link {% if 'user' in (request.endpoint or '') %}active{% endif %}">
+            <i class="fa-solid fa-users"></i><span>Users</span>
+        </a>
+        <a href="{{ url_for('admin.habits') }}" class="sidebar-link {% if request.endpoint == 'admin.habits' %}active{% endif %}">
+            <i class="fa-solid fa-check-double"></i><span>Habits</span>
+        </a>
+        <a href="{{ url_for('admin.categories') }}" class="sidebar-link {% if request.endpoint == 'admin.categories' %}active{% endif %}">
+            <i class="fa-solid fa-tags"></i><span>Categories</span>
+        </a>
+        <a href="{{ url_for('admin.badges') }}" class="sidebar-link {% if request.endpoint == 'admin.badges' %}active{% endif %}">
+            <i class="fa-solid fa-award"></i><span>Badges</span>
+        </a>
+        <a href="{{ url_for('admin.levels') }}" class="sidebar-link {% if request.endpoint == 'admin.levels' %}active{% endif %}">
+            <i class="fa-solid fa-layer-group"></i><span>Levels</span>
+        </a>
+        <a href="{{ url_for('admin.challenges') }}" class="sidebar-link {% if 'challenge' in (request.endpoint or '') %}active{% endif %}">
+            <i class="fa-solid fa-trophy"></i><span>Challenges</span>
+        </a>
+        <a href="{{ url_for('admin.rewards') }}" class="sidebar-link {% if 'reward' in (request.endpoint or '') %}active{% endif %}">
+            <i class="fa-solid fa-gift"></i><span>Rewards</span>
+        </a>
+        <a href="{{ url_for('admin.library') }}" class="sidebar-link {% if 'library' in (request.endpoint or '') or 'template' in (request.endpoint or '') %}active{% endif %}">
+            <i class="fa-solid fa-book-bookmark"></i><span>Habit Library</span>
+        </a>
+        <p class="sidebar-section-label mt-3">INSIGHTS</p>
+        <a href="{{ url_for('admin.analytics') }}" class="sidebar-link {% if request.endpoint == 'admin.analytics' %}active{% endif %}">
+            <i class="fa-solid fa-chart-line"></i><span>Analytics</span>
+        </a>
+        <a href="{{ url_for('admin.reports') }}" class="sidebar-link {% if request.endpoint == 'admin.reports' %}active{% endif %}">
+            <i class="fa-solid fa-file-lines"></i><span>Reports</span>
+        </a>
+        <p class="sidebar-section-label mt-3">SUPPORT</p>
+        <a href="{{ url_for('admin.journals') }}" class="sidebar-link {% if 'journal' in (request.endpoint or '') %}active{% endif %}">
+            <i class="fa-solid fa-book-open"></i><span>Journals</span>
+        </a>
+        <a href="{{ url_for('admin.messages') }}" class="sidebar-link {% if 'message' in (request.endpoint or '') %}active{% endif %}">
+            <i class="fa-solid fa-envelope"></i><span>Messages</span>
+        </a>
+        <a href="{{ url_for('admin.settings') }}" class="sidebar-link {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+            <i class="fa-solid fa-gear"></i><span>Settings</span>
+        </a>
+        <a href="{{ url_for('admin.admins') }}" class="sidebar-link {% if request.endpoint == 'admin.admins' %}active{% endif %}">
+            <i class="fa-solid fa-user-shield"></i><span>Admins</span>
+        </a>
+        <div class="sidebar-divider"></div>
+        <a href="{{ url_for('user.dashboard') }}" class="sidebar-link">
+            <i class="fa-solid fa-arrow-left"></i><span>Back to App</span>
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger-soft">
+            <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+        </a>
+    </nav>
+</aside>

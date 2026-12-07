@@ -1,0 +1,69 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Contact Messages{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Contact Messages</h4><p class="text-muted small mb-0">Messages from the Contact Us page</p></div>
+</div>
+
+<div class="card border-0 p-3 mb-4">
+  <form method="GET" class="d-flex gap-2">
+    <div class="input-group"><span class="input-group-text bg-transparent border-end-0"><i class="fa-solid fa-search text-muted"></i></span>
+    <input type="text" name="q" class="form-control border-start-0" placeholder="Search by name, email or subject..." value="{{ q }}"></div>
+    <button type="submit" class="btn btn-primary rounded-3 px-4">Search</button>
+    {% if q %}<a href="{{ url_for('admin.messages') }}" class="btn btn-outline-secondary rounded-3">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card border-0 p-0">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>From</th><th>Subject</th><th>Message</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for msg in messages %}
+      <tr class="{{ '' if msg.is_read else 'fw-semibold' }}" style="{{ 'background:rgba(99,102,241,0.04);' if not msg.is_read }}">
+        <td>
+          <p class="fw-semibold mb-0 small">{{ msg.name }}</p>
+          <p class="text-muted mb-0" style="font-size:0.72rem;">{{ msg.email }}</p>
+        </td>
+        <td class="small">{{ msg.subject or '—' }}</td>
+        <td class="text-muted small">{{ msg.message[:60] }}{% if msg.message|length > 60 %}…{% endif %}</td>
+        <td class="text-muted small">{{ msg.created_at.strftime('%b %d, %Y') }}</td>
+        <td>
+          {% if msg.replied_at %}
+            <span class="badge bg-success rounded-pill px-2">Replied</span>
+          {% elif msg.is_read %}
+            <span class="badge bg-secondary rounded-pill px-2">Read</span>
+          {% else %}
+            <span class="badge bg-primary rounded-pill px-2">New</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{{ url_for('admin.view_message', msg_id=msg.id) }}" class="btn btn-sm btn-outline-primary rounded-2" title="View & Reply"><i class="fa-solid fa-eye"></i></a>
+            <form method="POST" action="{{ url_for('admin.delete_message', msg_id=msg.id) }}" onsubmit="return confirm('Delete this message?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No messages found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <div class="p-3 border-top">
+    <nav><ul class="pagination pagination-sm mb-0 justify-content-center">
+      {% if pagination.has_prev %}<li class="page-item"><a class="page-link rounded-2" href="?page={{ pagination.prev_num }}&q={{ q }}">«</a></li>{% endif %}
+      {% for p in pagination.iter_pages() %}
+        {% if p %}<li class="page-item {% if p == pagination.page %}active{% endif %}"><a class="page-link rounded-2" href="?page={{ p }}&q={{ q }}">{{ p }}</a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+      {% endfor %}
+      {% if pagination.has_next %}<li class="page-item"><a class="page-link rounded-2" href="?page={{ pagination.next_num }}&q={{ q }}">»</a></li>{% endif %}
+    </ul></nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

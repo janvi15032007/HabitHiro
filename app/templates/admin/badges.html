@@ -1,0 +1,156 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Badges{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h4 class="fw-black mb-0">Badges</h4>
+    <p class="text-muted small mb-0">{{ badges|length }} achievement badges</p>
+  </div>
+  <button class="btn btn-gradient rounded-pill px-4 fw-bold"
+          data-bs-toggle="modal" data-bs-target="#addBadgeModal">
+    <i class="fa-solid fa-plus me-2"></i>Add Badge
+  </button>
+</div>
+
+{% include 'components/flash_messages.html' %}
+
+<div class="card border-0 p-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background:var(--surface);">
+        <tr>
+          <th class="py-3 ps-4">Badge</th>
+          <th class="py-3">Condition</th>
+          <th class="py-3">Threshold</th>
+          <th class="py-3">Earned By</th>
+          <th class="py-3">Status</th>
+          <th class="py-3 pe-4">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for badge in badges %}
+      <tr>
+        <td class="ps-4">
+          <div class="d-flex align-items-center gap-3">
+            <div style="width:40px;height:40px;border-radius:50%;background:{{ badge.color }}20;
+                        display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <i class="fa-solid {{ badge.icon }}" style="color:{{ badge.color }};font-size:.9rem;"></i>
+            </div>
+            <div>
+              <p class="fw-semibold mb-0 small">{{ badge.name }}</p>
+              {% if badge.description %}
+              <p class="text-muted mb-0" style="font-size:.7rem;">{{ badge.description[:50] }}</p>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+        <td>
+          <span class="badge rounded-pill px-2"
+                style="background:{{ badge.color }}20;color:{{ badge.color }};font-size:.72rem;">
+            {{ badge.condition_type }}
+          </span>
+        </td>
+        <td class="fw-semibold small" style="color:{{ badge.color }};">≥ {{ badge.condition_value }}</td>
+        <td class="text-muted small">{{ badge.user_badges.count() }} users</td>
+        <td>
+          {% if badge.is_active %}
+          <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-semibold">
+            <i class="fa-solid fa-circle-check me-1"></i>Active
+          </span>
+          {% else %}
+          <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1 fw-semibold">
+            <i class="fa-solid fa-circle-xmark me-1"></i>Inactive
+          </span>
+          {% endif %}
+        </td>
+        <td class="pe-4">
+          <div class="d-flex gap-2">
+            <!-- Toggle active/inactive (Deactivate button) -->
+            <form method="POST" action="{{ url_for('admin.toggle_badge', badge_id=badge.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if badge.is_active %}
+              <button type="submit" class="btn btn-sm btn-outline-warning rounded-2 px-2 fw-semibold"
+                      title="Deactivate this badge">
+                <i class="fa-solid fa-ban me-1"></i>Deactivate
+              </button>
+              {% else %}
+              <button type="submit" class="btn btn-sm btn-outline-success rounded-2 px-2 fw-semibold"
+                      title="Activate this badge">
+                <i class="fa-solid fa-check me-1"></i>Activate
+              </button>
+              {% endif %}
+            </form>
+            <a href="{{ url_for('admin.edit_badge', badge_id=badge.id) }}"
+               class="btn btn-sm btn-outline-primary rounded-2" title="Edit">
+              <i class="fa-solid fa-pen"></i>
+            </a>
+            <form method="POST" action="{{ url_for('admin.delete_badge', badge_id=badge.id) }}"
+                  onsubmit="return confirm('Delete badge {{ badge.name }}?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Delete">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" class="text-center text-muted py-5">No badges. Add one!</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Badge Modal -->
+<div class="modal fade" id="addBadgeModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-black">Add Badge</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST" action="{{ url_for('admin.add_badge') }}">
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Badge Name *</label>
+            {{ form.name(class="form-control", placeholder="e.g. Week Warrior") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Description</label>
+            {{ form.description(class="form-control", rows=2, placeholder="What does this badge reward?") }}
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Icon Class</label>
+              {{ form.icon(class="form-control", placeholder="fa-award") }}
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Color</label>
+              {{ form.color(class="form-control form-control-color", type="color") }}
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-7">
+              <label class="form-label fw-semibold small">Condition Type</label>
+              {{ form.condition_type(class="form-select") }}
+            </div>
+            <div class="col-5">
+              <label class="form-label fw-semibold small">Value</label>
+              {{ form.condition_value(class="form-control", placeholder="e.g. 7") }}
+            </div>
+          </div>
+          <div class="form-check form-switch mb-4">
+            {{ form.is_active(class="form-check-input", id="addBadgeActive", checked=True) }}
+            <label class="form-check-label fw-semibold small" for="addBadgeActive">Active (available to earn)</label>
+          </div>
+          <button type="submit" class="btn btn-gradient rounded-pill w-100 fw-bold">Add Badge</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

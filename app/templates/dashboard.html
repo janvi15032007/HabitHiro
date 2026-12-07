@@ -1,0 +1,443 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .dashboard-container {
+        display: flex;
+        min-height: calc(100vh - 120px);
+        gap: 24px;
+    }
+    .sidebar {
+        width: 260px;
+        background: var(--surface-color);
+        border-radius: 20px;
+        padding: 24px 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        height: fit-content;
+    }
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        padding: 12px 16px;
+        color: #64748b;
+        text-decoration: none;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+    }
+    .sidebar-link i {
+        width: 24px;
+        font-size: 1.1rem;
+        margin-right: 12px;
+    }
+    .sidebar-link:hover, .sidebar-link.active {
+        background: rgba(99, 102, 241, 0.1);
+        color: #4f46e5;
+        transform: translateX(5px);
+    }
+    .main-content {
+        flex: 1;
+    }
+    .stat-card {
+        background: var(--surface-color);
+        border-radius: 20px;
+        padding: 24px;
+        border: none;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .bg-xp { background: var(--warning-gradient); }
+    .bg-level { background: var(--primary-gradient); }
+    .bg-streak { background: var(--danger-gradient); }
+    
+    .habit-item {
+        background: var(--surface-color);
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        border: 1px solid #f1f5f9;
+        transition: all 0.3s ease;
+    }
+    .habit-item:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.06);
+        transform: scale(1.01);
+    }
+    .habit-actions {
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    .habit-item:hover .habit-actions {
+        opacity: 1;
+    }
+    
+    .form-check-input {
+        width: 28px;
+        height: 28px;
+        border: 2px solid #cbd5e1;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+    .form-check-input:checked {
+        background-color: #10b981;
+        border-color: #10b981;
+        transform: scale(1.1);
+    }
+    
+    .custom-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+    
+    @keyframes badgePulse {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+        50% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(245, 158, 11, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .badge-pulse:hover {
+        animation: badgePulse 1.5s infinite;
+        cursor: pointer;
+    }
+</style>
+
+<div class="dashboard-container flex-column flex-md-row">
+    <!-- Sidebar -->
+    <div class="sidebar d-none d-md-block fade-in-up" style="animation-delay: 0.1s;">
+        <div class="d-flex align-items-center mb-5 mt-2 px-2">
+            <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold" style="width: 48px; height: 48px; font-size: 1.2rem;">
+                {{ current_user.username[0].upper() }}
+            </div>
+            <div class="ms-3">
+                <h6 class="mb-0 fw-bold text-dark">{{ current_user.username }}</h6>
+                <small class="text-muted">Level {{ current_user.level_id }} Explorer</small>
+            </div>
+        </div>
+
+        <h6 class="text-muted mb-3 px-2" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700;">Menu</h6>
+        <a href="{{ url_for('auth.dashboard') }}" class="sidebar-link active"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+        <a href="{{ url_for('auth.dashboard') }}" class="sidebar-link"><i class="fa-solid fa-list-check"></i> My Habits</a>
+        <a href="{{ url_for('auth.calendar') }}" class="sidebar-link"><i class="fa-regular fa-calendar"></i> Calendar</a>
+        <a href="{{ url_for('auth.analytics') }}" class="sidebar-link"><i class="fa-solid fa-chart-line"></i> Analytics</a>
+        <a href="{{ url_for('auth.profile') }}" class="sidebar-link"><i class="fa-solid fa-user"></i> Profile</a>
+        <a href="{{ url_for('auth.dashboard') }}#badges-section" class="sidebar-link"><i class="fa-solid fa-award"></i> Badges</a>
+        <a href="{{ url_for('auth.profile') }}" class="sidebar-link"><i class="fa-solid fa-gear"></i> Settings</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4 fade-in-up" style="animation-delay: 0.2s;">
+            <div>
+                <h3 class="fw-bold mb-1 text-dark">Welcome back, {{ current_user.username }}! 👋</h3>
+                <p class="text-muted mb-0">Here is what's happening with your habits today.</p>
+            </div>
+            <button class="btn btn-primary rounded-pill px-4 py-2 shadow" data-bs-toggle="modal" data-bs-target="#addHabitModal">
+                <i class="fa-solid fa-plus me-2"></i> New Habit
+            </button>
+        </div>
+
+        <!-- Progress Cards -->
+        <div class="row g-4 mb-4 fade-in-up" style="animation-delay: 0.3s;">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 fw-semibold text-uppercase" style="font-size: 0.8rem; letter-spacing: 0.5px;">Total XP</p>
+                            <h2 class="fw-bold mb-0 text-dark">{{ current_user.xp }}</h2>
+                        </div>
+                        <div class="stat-icon bg-xp"><i class="fa-solid fa-bolt"></i></div>
+                    </div>
+                    <div class="mt-3 progress" style="height: 6px;">
+                        <div class="progress-bar bg-warning progress-bar-striped progress-bar-animated" role="progressbar" style="width: {{ xp_percentage }}%"></div>
+                    </div>
+                    <small class="text-muted mt-2 d-block">{{ xp_to_go }} XP to next level</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 fw-semibold text-uppercase" style="font-size: 0.8rem; letter-spacing: 0.5px;">Current Level</p>
+                            <h2 class="fw-bold mb-0 text-dark">{{ current_user.level_id }}</h2>
+                        </div>
+                        <div class="stat-icon bg-level"><i class="fa-solid fa-star"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 fw-semibold text-uppercase" style="font-size: 0.8rem; letter-spacing: 0.5px;">Day Streak</p>
+                            <h2 class="fw-bold mb-0 text-dark">{{ current_user.current_streak or 0 }}</h2>
+                        </div>
+                        <div class="stat-icon bg-streak"><i class="fa-solid fa-fire"></i></div>
+                    </div>
+                    <small class="text-muted mt-4 d-block" style="padding-top: 10px;"><i class="fa-solid fa-trophy me-1 text-warning"></i> Longest Streak: {{ current_user.longest_streak or 0 }} days</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 fade-in-up" style="animation-delay: 0.4s;">
+            <!-- Today's Habits -->
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="fw-bold mb-0"><i class="fa-regular fa-calendar-check me-2 text-primary"></i> Today's Habits</h5>
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">{{ habits|length }} Total</span>
+                        </div>
+                        
+                        {% if not habits %}
+                            <div class="text-center p-5">
+                                <i class="fa-solid fa-clipboard-list text-muted mb-3" style="font-size: 3rem; opacity: 0.5;"></i>
+                                <h6 class="text-muted">No habits to show yet.</h6>
+                                <p class="text-muted small mb-0">Create your first habit to start building your streak!</p>
+                            </div>
+                        {% endif %}
+
+                        {% for habit in habits %}
+                        <div class="habit-item {% if habit.id in completed_habit_ids %}bg-success bg-opacity-10 border-success{% endif %}">
+                            <div class="d-flex align-items-center w-100">
+                                <form action="{{ url_for('main.mark_habit', id=habit.id) }}" method="POST" class="me-3">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    {% if habit.id in completed_habit_ids %}
+                                        <button type="submit" class="btn btn-success rounded-circle shadow-sm p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" title="Mark as incomplete">
+                                            <i class="fa-solid fa-check"></i>
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-outline-secondary rounded-circle shadow-sm p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" title="Mark as Complete">
+                                            <i class="fa-solid fa-hourglass-half"></i>
+                                        </button>
+                                    {% endif %}
+                                </form>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 fw-bold text-dark {% if habit.id in completed_habit_ids %}text-decoration-line-through text-success opacity-75{% endif %}">{{ habit.title }}</h6>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="custom-badge bg-light text-secondary border"><i class="fa-solid fa-rotate me-1"></i> {{ habit.frequency }}</span>
+                                        {% if habit.description %}
+                                            <span class="text-muted small"><i class="fa-solid fa-info-circle me-1"></i>{{ habit.description }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex align-items-center">
+                                <div class="habit-actions d-flex gap-2">
+                                    <button class="btn btn-sm btn-light text-primary rounded-circle shadow-sm" style="width: 35px; height: 35px;" data-bs-toggle="modal" data-bs-target="#editHabitModal{{ habit.id }}" title="Edit">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <form action="{{ url_for('main.delete_habit', id=habit.id) }}" method="POST" onsubmit="return confirm('Delete this habit?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <button type="submit" class="btn btn-sm btn-light text-danger rounded-circle shadow-sm" style="width: 35px; height: 35px;" title="Delete">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                {% if habit.id in completed_habit_ids %}
+                                    <div class="ms-3 custom-badge bg-success text-white shadow-sm"><i class="fa-solid fa-check me-1"></i> Done</div>
+                                {% else %}
+                                    <div class="ms-3 custom-badge bg-secondary bg-opacity-10 text-secondary border"><i class="fa-solid fa-hourglass-half me-1"></i> Pending</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Progress Chart -->
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="fw-bold mb-0"><i class="fa-solid fa-chart-simple me-2 text-primary"></i> Weekly Activity</h5>
+                        </div>
+                        <div style="position: relative; height: 250px; width: 100%;">
+                            <canvas id="progressChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4 fade-in-up mt-1" style="animation-delay: 0.5s;" id="badges-section">
+            <!-- Badge Collection -->
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="fw-bold mb-0"><i class="fa-solid fa-award me-2 text-warning"></i> Badge Collection</h5>
+                            <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3 py-2 border border-warning">{{ user_badge_ids|length }} / {{ all_badges|length }} Unlocked</span>
+                        </div>
+                        <div class="row g-3">
+                            {% for badge in all_badges %}
+                            <div class="col-md-3 col-6 text-center">
+                                <div class="p-3 rounded-4 border {% if badge.id in user_badge_ids %}bg-warning bg-opacity-10 border-warning badge-pulse{% else %}bg-light border-light{% endif %}" style="transition: all 0.3s ease; {% if badge.id not in user_badge_ids %}filter: grayscale(100%) opacity(40%);{% endif %}">
+                                    <div style="font-size: 3rem; margin-bottom: 12px;">{{ badge.icon_path }}</div>
+                                    <h6 class="fw-bold mb-1 {% if badge.id in user_badge_ids %}text-dark{% else %}text-muted{% endif %}">{{ badge.name }}</h6>
+                                    <small class="text-muted d-block">{{ badge.description }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initialize Chart.js with modern styling
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('progressChart').getContext('2d');
+        
+        // Create a gradient for the bars
+        let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, '#6366f1');
+        gradient.addColorStop(1, '#a855f7');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ weekly_labels|tojson|safe }},
+                datasets: [{
+                    label: 'Habits Completed',
+                    data: {{ weekly_data|tojson|safe }}, // Dynamic data
+                    backgroundColor: gradient,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barThickness: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1, color: '#94a3b8' },
+                        grid: { color: '#f1f5f9', borderDash: [4, 4], drawBorder: false }
+                    },
+                    x: {
+                        ticks: { color: '#94a3b8' },
+                        grid: { display: false, drawBorder: false }
+                    }
+                },
+                animation: {
+                    y: {
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
+
+{% block modals %}
+<!-- Add Habit Modal -->
+<div class="modal fade" id="addHabitModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form action="{{ url_for('main.add_habit') }}" method="POST">
+                {{ habit_form.hidden_tag() }}
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <h5 class="modal-title fw-bold">Create New Habit</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-muted small text-uppercase">What do you want to build?</label>
+                        <input type="text" class="form-control form-control-lg bg-light border-0" name="title" placeholder="e.g. Drink 2L Water" required autofocus>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-muted small text-uppercase">Description (Optional)</label>
+                        <input type="text" class="form-control bg-light border-0" name="description" placeholder="Why is this important?">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-muted small text-uppercase">Frequency</label>
+                        <select class="form-select bg-light border-0" name="frequency">
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0 d-flex gap-2">
+                    <button type="button" class="btn btn-light flex-grow-1" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary flex-grow-1 shadow-sm">Save Habit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% for habit in habits %}
+<!-- Edit Habit Modal -->
+<div class="modal fade" id="editHabitModal{{ habit.id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form action="{{ url_for('main.edit_habit', id=habit.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <h5 class="modal-title fw-bold">Edit Habit</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-muted small text-uppercase">Habit Title</label>
+                        <input type="text" class="form-control form-control-lg bg-light border-0" name="title" value="{{ habit.title }}" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-muted small text-uppercase">Description</label>
+                        <input type="text" class="form-control bg-light border-0" name="description" value="{{ habit.description }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-muted small text-uppercase">Frequency</label>
+                        <select class="form-select bg-light border-0" name="frequency">
+                            <option value="daily" {% if habit.frequency == 'daily' %}selected{% endif %}>Daily</option>
+                            <option value="weekly" {% if habit.frequency == 'weekly' %}selected{% endif %}>Weekly</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0 d-flex gap-2">
+                    <button type="button" class="btn btn-light flex-grow-1" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary flex-grow-1 shadow-sm">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

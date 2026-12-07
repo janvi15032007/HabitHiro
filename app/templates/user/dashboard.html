@@ -1,0 +1,309 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block extra_css %}
+<style>
+.welcome-card{background:var(--gradient-primary);border-radius:20px;padding:2rem;color:white;position:relative;overflow:hidden;}
+.welcome-card::after{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.07);}
+.habit-item{display:flex;align-items:center;gap:1rem;padding:12px 14px;border-radius:12px;background:var(--bg);margin-bottom:6px;transition:background .2s;}
+.habit-item:hover{background:var(--border);}
+.quick-action-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:1rem .5rem;border-radius:14px;border:1.5px solid var(--border);background:var(--surface);text-decoration:none;color:var(--text);transition:all .2s;font-size:.75rem;font-weight:600;}
+.quick-action-btn i{font-size:1.3rem;}
+.quick-action-btn:hover{border-color:var(--primary);background:rgba(99,102,241,.06);color:var(--primary);transform:translateY(-3px);}
+.module-pill{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);text-decoration:none;color:var(--text);font-size:.78rem;font-weight:600;transition:all .2s;}
+.module-pill:hover{border-color:var(--primary);color:var(--primary);background:rgba(99,102,241,.06);}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Welcome -->
+<div class="welcome-card mb-4 fade-in-up">
+  <div class="row align-items-center">
+    <div class="col">
+      <p class="mb-1 small" style="opacity:.8;">
+        <i class="fa-solid fa-{% if hour < 12 %}sun{% elif hour < 17 %}cloud-sun{% else %}moon{% endif %} me-1"></i>
+        {% if hour < 12 %}Good morning{% elif hour < 17 %}Good afternoon{% else %}Good evening{% endif %}
+      </p>
+      <h3 class="fw-black text-white mb-1">Welcome back, {{ current_user.username }}! 👋</h3>
+      <p class="mb-0" style="opacity:.75;">
+        {% if current_user.current_streak > 0 %}
+          You're on a <strong>{{ current_user.current_streak }}-day streak</strong> — keep it going!
+        {% else %}Complete a habit today to start your streak!{% endif %}
+      </p>
+      {% if today_mood %}
+      <p class="mt-2 mb-0 small" style="opacity:.7;">
+        Today's mood: {{ {'great':'😄','good':'🙂','okay':'😐','bad':'😔','awful':'😣'}.get(today_mood.mood,'😐') }} {{ today_mood.mood|capitalize }}
+        — <a href="{{ url_for('user.mood') }}" class="text-white text-decoration-underline">update</a>
+      </p>
+      {% else %}
+      <a href="{{ url_for('user.mood') }}" class="btn btn-sm btn-light rounded-pill mt-2 fw-semibold" style="font-size:.75rem;">
+        <i class="fa-solid fa-face-smile me-1"></i>Log today's mood
+      </a>
+      {% endif %}
+    </div>
+    <div class="col-auto d-none d-md-block">
+      <div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:white;">
+        {{ current_user.username[0].upper() }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Habit Recovery Opportunity Banner (If any missed habits detected) -->
+{% if recovery_stats and recovery_stats.active_total > 0 %}
+<div class="card border-0 mb-4 p-3 fade-in-up" style="background: linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(6,182,212,0.12) 100%); border-left: 4px solid #10b981 !important; border-radius: 16px;">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:44px;height:44px;border-radius:12px;background:#10b98125;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">
+        💚
+      </div>
+      <div>
+        <h6 class="fw-bold mb-1" style="color:var(--text);">
+          Habit Recovery Mode: It's okay to miss a day. Let's start again!
+        </h6>
+        <p class="text-muted small mb-0">
+          You have <strong class="text-success">{{ recovery_stats.active_total }}</strong> gentle micro-step suggestion(s) ready to help you restart without guilt.
+        </p>
+      </div>
+    </div>
+    <a href="{{ url_for('user.recovery') }}" class="btn btn-sm btn-success rounded-pill px-3 py-2 fw-semibold flex-shrink-0">
+      <i class="fa-solid fa-heart-pulse me-1"></i> Open Recovery Hub
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+  {% for icon, color, label, value, sub in [
+    ('fa-bolt','#f59e0b','Total XP', current_user.xp, 'experience points'),
+    ('fa-layer-group','#6366f1','Current Level', current_user.get_level_name(), 'keep earning XP'),
+    ('fa-fire','#ef4444','Streak', current_user.current_streak|string ~ ' days', 'longest: ' ~ current_user.longest_streak ~ 'd'),
+    ('fa-check-double','#10b981','Done Today', completed_ids|length|string ~ '/' ~ habits|length, 'habits completed')
+  ] %}
+  <div class="col-6 col-lg-3 fade-in-up delay-{{ loop.index }}">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="stat-icon" style="background:{{ color }}20;"><i class="fa-solid {{ icon }}" style="color:{{ color }};"></i></div>
+      </div>
+      <h4 class="fw-black mb-0">{{ value }}</h4>
+      <p class="text-muted small mb-0">{{ label }}</p>
+      <p style="font-size:.7rem;color:{{ color }};" class="mb-0 mt-1">{{ sub }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <!-- Today's Habits -->
+  <div class="col-lg-7 fade-in-up">
+    <div class="card border-0 p-4 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-list-check me-2 text-primary"></i>Today's Habits</h5>
+        <a href="{{ url_for('user.add_habit') }}" class="btn btn-sm btn-gradient rounded-pill px-3"><i class="fa-solid fa-plus me-1"></i>Add</a>
+      </div>
+      {% if habits %}
+        {% for habit in habits %}
+        <div class="habit-item" id="habit-row-{{ habit.id }}">
+          <div style="width:8px;height:8px;border-radius:50%;background:{{ '#10b981' if habit.id in completed_ids else '#cbd5e1' }};flex-shrink:0;"></div>
+          <div class="flex-grow-1 min-width-0">
+            <p class="fw-semibold mb-0 small {% if habit.id in completed_ids %}text-muted text-decoration-line-through{% endif %}">{{ habit.title }}</p>
+            {% if habit.category %}<span class="badge rounded-pill" style="background:{{ habit.category.color }}20;color:{{ habit.category.color }};font-size:.65rem;">{{ habit.category.name }}</span>{% endif %}
+          </div>
+          <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.7rem;">+{{ habit.xp_reward }} XP</span>
+          {% if habit.id in completed_ids %}
+            {% if habit.end_date and today < habit.end_date %}
+            <button class="btn btn-sm btn-primary rounded-pill fw-semibold px-3" style="font-size:.72rem;" disabled>
+              <i class="fa-solid fa-clock-rotate-left me-1"></i>In Progress
+            </button>
+            {% else %}
+            <button class="btn btn-sm btn-success rounded-pill fw-semibold px-3" style="font-size:.72rem;" disabled>
+              <i class="fa-solid fa-check me-1"></i>Done
+            </button>
+            {% endif %}
+          {% else %}
+          <button class="btn btn-sm btn-outline-success rounded-pill fw-semibold px-3 complete-habit-btn"
+                  style="font-size:.72rem;" data-habit-id="{{ habit.id }}">
+            <i class="fa-solid fa-check me-1"></i>Complete
+          </button>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-4">
+          <i class="fa-solid fa-seedling text-muted" style="font-size:2.5rem;opacity:.3;"></i>
+          <p class="text-muted mt-2 mb-3 small">No habits yet. Start your journey!</p>
+          <a href="{{ url_for('user.library') }}" class="btn btn-outline-primary btn-sm rounded-pill me-2">Browse Library</a>
+          <a href="{{ url_for('user.add_habit') }}" class="btn btn-gradient btn-sm rounded-pill">Add Habit</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-5">
+    <!-- Weekly chart -->
+    <div class="card border-0 p-4 mb-3 fade-in-up delay-2">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-chart-simple me-2 text-primary"></i>This Week</h5>
+        <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary small px-2 py-1 fw-semibold">
+          Last 7 Days
+        </span>
+      </div>
+      <p class="text-muted small mb-3">Your daily habit completions this week</p>
+
+      {% set max_count = (weekly|map(attribute='completed')|list)|max if weekly else 1 %}
+      {% set max_count = max_count if max_count > 0 else 1 %}
+
+      <!-- Unified Chart Container: each day is one aligned vertical column -->
+      <div class="d-flex align-items-end justify-content-between gap-1 gap-sm-2 pt-2 px-1" style="height:140px;">
+        {% for day in weekly %}
+        {% set is_today = (day.date == today) %}
+        {% set percent = (day.completed / max_count * 100)|round|int if max_count > 0 and day.completed > 0 else 0 %}
+        <div class="d-flex flex-column align-items-center flex-grow-1 h-100 justify-content-end" style="min-width:0;">
+          <!-- Completion Count above the bar -->
+          <span class="fw-bold mb-1"
+                style="font-size:0.75rem; color:{% if day.completed > 0 %}var(--primary){% else %}var(--text-muted){% endif %}; opacity:{% if day.completed > 0 %}1{% else %}0.5{% endif %};">
+            {{ day.completed }}
+          </span>
+
+          <!-- Bar Track & Fill -->
+          <div style="height:85px; width:100%; display:flex; align-items:flex-end; justify-content:center;">
+            <div style="width:20px; max-width:24px; height:100%; background:var(--bg); border:1px solid {% if is_today %}var(--primary){% else %}var(--border){% endif %}; border-radius:8px; display:flex; align-items:flex-end; overflow:hidden; position:relative;"
+                 title="{{ day.label }}: {{ day.completed }} completed">
+              {% if day.completed > 0 %}
+              <div style="width:100%; height:{{ [percent, 8]|max }}%; background:var(--gradient-primary); border-radius:6px; transition:height 0.3s ease;"></div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Day Label below the bar -->
+          <span class="mt-2 text-center text-truncate w-100 fw-semibold {% if is_today %}text-primary fw-bold{% else %}text-muted{% endif %}"
+                style="font-size:0.72rem;">
+            {{ day.label }}
+          </span>
+
+          <!-- Today Indicator -->
+          <div style="height:4px; margin-top:2px;">
+            {% if is_today %}
+            <div style="width:4px; height:4px; border-radius:50%; background:var(--primary); margin:0 auto;"></div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+        <span class="text-muted small"><i class="fa-solid fa-chart-pie me-1 text-primary"></i>30-day completion rate</span>
+        <span class="fw-bold small gradient-text">{{ completion_rate }}%</span>
+      </div>
+    </div>
+
+    <!-- Habit Garden Sanctuary Widget -->
+    {% if garden_stats %}
+    <div class="card border-0 p-4 mb-3 fade-in-up delay-2" style="background: linear-gradient(135deg, rgba(16,185,129,0.06) 0%, rgba(99,102,241,0.06) 100%); border: 1px solid var(--border);">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fs-5">🌱</span>
+          <h6 class="fw-bold mb-0">Habit Garden</h6>
+        </div>
+        <a href="{{ url_for('user.garden') }}" class="small text-decoration-none fw-semibold text-success">
+          Visit Garden <i class="fa-solid fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+        <span><i class="fa-solid {{ garden_stats.tier_icon }} me-1 text-success"></i>{{ garden_stats.tier_name }}</span>
+        <span><strong>{{ garden_stats.total_plants }}</strong> Plants ({{ garden_stats.mature_plants }} Mature)</span>
+      </div>
+      <div class="progress mb-2" style="height: 6px; border-radius: 6px;">
+        <div class="progress-bar bg-success" style="width: {{ garden_stats.tier_progress }}%;"></div>
+      </div>
+      <p class="small text-muted mb-0" style="font-size:0.72rem;">
+        {% if garden_stats.next_milestone_plant %}
+          Next up: '{{ garden_stats.next_milestone_plant.habit.title }}' is {{ garden_stats.completions_needed_for_plant }} water(s) away from evolving!
+        {% else %}
+          Keep watering habits to flourish your botanical sanctuary!
+        {% endif %}
+      </p>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="card border-0 p-4 fade-in-up delay-3">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-bolt me-2 text-warning"></i>Quick Actions</h5>
+      <div class="row g-2">
+        {% for href, icon, color, label in [
+          (url_for('user.garden'),'fa-seedling','#10b981','Garden'),
+          (url_for('user.recovery'),'fa-heart-pulse','#ef4444','Recovery'),
+          (url_for('user.add_habit'),'fa-plus','#6366f1','Add Habit'),
+          (url_for('user.library'),'fa-book-bookmark','#a855f7','Library'),
+          (url_for('user.focus'),'fa-stopwatch','#0ea5e9','Focus'),
+          (url_for('user.journal_new'),'fa-pen','#10b981','Journal'),
+          (url_for('user.mood'),'fa-face-smile','#f59e0b','Mood'),
+          (url_for('user.challenges'),'fa-flag','#ef4444','Challenges')
+        ] %}
+        <div class="col-3">
+          <a href="{{ href }}" class="quick-action-btn">
+            <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+            <span>{{ label }}</span>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Active challenges + Recent activity -->
+<div class="row g-4 mt-1">
+  {% if my_challenges %}
+  <div class="col-lg-5 fade-in-up">
+    <div class="card border-0 p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-flag me-2 text-primary"></i>Active Challenges</h5>
+        <a href="{{ url_for('user.challenges') }}" class="text-muted small text-decoration-none">View all</a>
+      </div>
+      {% for uc in my_challenges %}
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div style="width:38px;height:38px;border-radius:10px;background:{{ uc.challenge.color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid {{ uc.challenge.icon }}" style="color:{{ uc.challenge.color }};"></i>
+        </div>
+        <div class="flex-grow-1">
+          <p class="fw-semibold mb-1 small">{{ uc.challenge.title }}</p>
+          <div style="background:var(--border);border-radius:99px;height:5px;overflow:hidden;">
+            <div style="height:100%;width:{{ [(uc.progress/uc.challenge.target_count*100)|int,100]|min }}%;background:{{ uc.challenge.color }};border-radius:99px;"></div>
+          </div>
+        </div>
+        <span class="text-muted" style="font-size:.7rem;">{{ uc.progress }}/{{ uc.challenge.target_count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col fade-in-up delay-2">
+    <div class="card border-0 p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>Recent Activity</h5>
+        <a href="{{ url_for('user.reports') }}" class="text-muted small text-decoration-none">Reports</a>
+      </div>
+      {% if recent_logs %}
+        {% for log in recent_logs %}
+        <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+          <div style="width:28px;height:28px;border-radius:50%;background:#10b98120;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid fa-check" style="color:#10b981;font-size:.65rem;"></i>
+          </div>
+          <div class="flex-grow-1">
+            <p class="fw-semibold mb-0 small">{{ log.habit.title }}</p>
+            <p class="text-muted mb-0" style="font-size:.7rem;">{{ log.completed_at.strftime('%b %d, %Y') }}</p>
+          </div>
+          <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.68rem;">+{{ log.xp_earned }} XP</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted text-center py-3 mb-0 small">No activity yet. Complete a habit!</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

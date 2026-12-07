@@ -1,0 +1,28 @@
+<nav class="topnav navbar navbar-expand navbar-dark admin-topnav">
+    <div class="container-fluid px-4">
+        <button class="btn btn-link text-white sidebar-toggle me-3" id="sidebarToggle">
+            <i class="fa-solid fa-bars fs-5"></i>
+        </button>
+        <a class="navbar-brand fw-bold" href="{{ url_for('admin.dashboard') }}">
+            <i class="fa-solid fa-shield-halved me-2"></i>HabitHero Admin
+        </a>
+        <div class="ms-auto d-flex align-items-center gap-3">
+            <button class="btn btn-link text-white p-1" id="themeToggle">
+                <i class="fa-solid fa-moon fs-5" id="themeIcon"></i>
+            </button>
+            <div class="dropdown">
+                <button class="btn btn-link text-white d-flex align-items-center gap-2 p-1" data-bs-toggle="dropdown">
+                    <div class="avatar-sm admin-avatar">{{ current_user.username[0].upper() }}</div>
+                    <span class="d-none d-md-inline small fw-semibold">{{ current_user.username }}</span>
+                    <i class="fa-solid fa-chevron-down small"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3">
+                    <li><a class="dropdown-item" href="{{ url_for('user.profile') }}"><i class="fa-solid fa-user me-2 text-muted"></i> Profile</a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('user.dashboard') }}"><i class="fa-solid fa-chart-pie me-2 text-muted"></i> User View</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fa-solid fa-right-from-bracket me-2"></i> Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>

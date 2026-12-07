@@ -1,0 +1,782 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Focus Mode{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Timer ring ──────────────────────────────────────────────────── */
+.timer-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 220px;
+  height: 220px;
+}
+.timer-display {
+  font-size: 3.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -2px;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+}
+.timer-label {
+  position: relative;
+  z-index: 1;
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ── Phase buttons ───────────────────────────────────────────────── */
+.phase-btn {
+  border-radius: 99px;
+  padding: 6px 18px;
+  font-size: .8rem;
+  font-weight: 600;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all .2s;
+}
+.phase-btn.active {
+  background: var(--gradient-primary);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ── Session dots ────────────────────────────────────────────────── */
+.session-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background .3s;
+}
+.session-dot.done { background: var(--primary); }
+
+/* ── Custom duration panel ───────────────────────────────────────── */
+.duration-panel {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+}
+.dur-preset {
+  border-radius: 99px;
+  padding: 4px 14px;
+  font-size: .78rem;
+  font-weight: 600;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all .15s;
+}
+.dur-preset:hover,
+.dur-preset.active {
+  background: var(--gradient-primary);
+  color: #fff;
+  border-color: transparent;
+}
+.dur-input {
+  width: 72px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 4px 8px;
+}
+.dur-input:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99,102,241,.18);
+}
+
+/* ── Habit completion prompt ─────────────────────────────────────── */
+.habit-prompt {
+  border: 2px solid var(--primary);
+  border-radius: 16px;
+  background: rgba(99,102,241,.06);
+  padding: 1.25rem;
+}
+
+/* ── Today completed list ────────────────────────────────────────── */
+.done-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.done-item:last-child { border-bottom: none; }
+.done-check {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(34,197,94,.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+
+  <!-- ── LEFT COLUMN : timer + log form ──────────────────────────── -->
+  <div class="col-lg-7">
+
+    <!-- Timer card -->
+    <div class="card border-0 p-4 p-md-5 text-center mb-4">
+      <h4 class="fw-black mb-1">Focus Mode</h4>
+      <p class="text-muted small mb-4">Stay focused, earn XP for every session you complete</p>
+
+      <!-- Phase selector -->
+      <div class="d-flex justify-content-center gap-2 mb-4 flex-wrap">
+        <button class="phase-btn active"
+                id="phaseWork"
+                onclick="setPhase('work', currentWorkMins)">
+          <i class="fa-solid fa-brain me-1"></i>Focus
+        </button>
+        <button class="phase-btn"
+                id="phaseShort"
+                onclick="setPhase('short', {{ settings.pomodoro_break_mins }})">
+          <i class="fa-solid fa-mug-hot me-1"></i>Short Break
+        </button>
+        <button class="phase-btn"
+                id="phaseLong"
+                onclick="setPhase('long', {{ settings.pomodoro_long_break }})">
+          <i class="fa-solid fa-couch me-1"></i>Long Break
+        </button>
+      </div>
+
+      <!-- Timer ring -->
+      <div class="timer-ring mx-auto mb-4">
+        <svg width="220" height="220" style="position:absolute;top:0;left:0;">
+          <circle cx="110" cy="110" r="100" fill="none"
+                  stroke="var(--border)" stroke-width="8"/>
+          <circle id="timerArc" cx="110" cy="110" r="100" fill="none"
+                  stroke="url(#timerGrad)" stroke-width="8"
+                  stroke-linecap="round"
+                  stroke-dasharray="628" stroke-dashoffset="0"
+                  transform="rotate(-90 110 110)"/>
+          <defs>
+            <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="d-flex flex-column align-items-center">
+          <div class="timer-display" id="timerDisplay">
+            {{ settings.pomodoro_work_mins }}:00
+          </div>
+          <span class="timer-label" id="phaseLabel">
+            Ready to focus for {{ settings.pomodoro_work_mins }} minutes
+          </span>
+        </div>
+      </div>
+
+      <!-- Session dots -->
+      <div class="d-flex justify-content-center gap-2 mb-4" id="sessionDots">
+        {% for i in range(4) %}
+        <div class="session-dot" id="dot{{ i }}"></div>
+        {% endfor %}
+      </div>
+
+      <!-- Timer controls -->
+      <div class="d-flex justify-content-center gap-3 mb-3">
+        <button class="btn btn-gradient btn-lg rounded-pill px-5 fw-bold"
+                id="startBtn" onclick="toggleTimer()">
+          <i class="fa-solid fa-play me-2" id="startIcon"></i>
+          <span id="startLabel">Start</span>
+        </button>
+        <button class="btn btn-outline-secondary btn-lg rounded-pill px-4 fw-semibold"
+                onclick="resetTimer()" title="Reset timer">
+          <i class="fa-solid fa-rotate-left"></i>
+        </button>
+      </div>
+
+      <!-- ── Custom duration picker ─────────────────────────────── -->
+      <div class="duration-panel text-start">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="fw-semibold small">
+            <i class="fa-solid fa-sliders me-2 text-primary"></i>Customize Duration
+          </span>
+          <span class="text-muted" style="font-size:.72rem;">Focus phase only</span>
+        </div>
+
+        <!-- Presets -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for mins in [15, 25, 30, 45, 60, 90] %}
+          <button class="dur-preset {{ 'active' if mins == settings.pomodoro_work_mins else '' }}"
+                  data-mins="{{ mins }}"
+                  onclick="applyPreset({{ mins }})">
+            {{ mins }}m
+          </button>
+          {% endfor %}
+        </div>
+
+        <!-- Manual input -->
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="text-muted small">Or enter:</span>
+          <input type="number" id="customMinsInput" class="dur-input"
+                 min="1" max="180"
+                 value="{{ settings.pomodoro_work_mins }}"
+                 placeholder="25">
+          <span class="text-muted small">min</span>
+          <button class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold"
+                  onclick="applyCustomMins()">
+            Set
+          </button>
+          <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold"
+                  onclick="saveDefaultDuration()"
+                  title="Save this as your default for next time">
+            <i class="fa-solid fa-floppy-disk me-1"></i>Save as Default
+          </button>
+        </div>
+        <p class="text-muted mb-0 mt-2" style="font-size:.7rem;">
+          <i class="fa-solid fa-info-circle me-1"></i>
+          Changes apply to the current session only unless you save as default.
+        </p>
+      </div>
+    </div>
+
+    <!-- Log session form -->
+    <div class="card border-0 p-4 mb-3">
+      <h5 class="fw-bold mb-3">
+        <i class="fa-solid fa-floppy-disk me-2 text-primary"></i>Log Completed Session
+      </h5>
+      <form method="POST" action="{{ url_for('user.focus') }}" id="logForm">
+        {{ form.hidden_tag() }}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Link to Habit</label>
+            {{ form.habit_id(class="form-select") }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Work Duration (mins)</label>
+            {{ form.work_minutes(class="form-control", id="workMinsField") }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Sessions Done</label>
+            {{ form.sessions_done(class="form-control") }}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Note (optional)</label>
+            {{ form.note(class="form-control",
+                         placeholder="What did you work on?") }}
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-gradient rounded-pill px-5 fw-bold">
+              <i class="fa-solid fa-plus me-2"></i>Log Session (+5 XP each)
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Habit completion prompt -->
+    <div class="habit-prompt" id="habitPrompt" style="display:none;">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div style="width:42px;height:42px;border-radius:11px;
+                    background:var(--gradient-primary);
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid fa-circle-check text-white fs-5"></i>
+        </div>
+        <div>
+          <p class="fw-bold mb-0">Focus session complete! 🎉</p>
+          <p class="text-muted small mb-0" id="promptHabitName">
+            Did you complete your linked habit?
+          </p>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2" id="promptButtons">
+        <button class="btn btn-success rounded-pill px-4 fw-semibold"
+                id="markCompleteBtn">
+          <i class="fa-solid fa-check me-2"></i>Yes, Mark as Completed
+        </button>
+        <button class="btn btn-outline-secondary rounded-pill px-4 fw-semibold"
+                id="notYetBtn">
+          Not Yet
+        </button>
+        <button class="btn btn-outline-primary rounded-pill px-4 fw-semibold"
+                id="continueWorkBtn">
+          Continue Working
+        </button>
+      </div>
+      <div id="promptResult" class="mt-2" style="display:none;"></div>
+    </div>
+
+  </div><!-- /col-lg-7 -->
+
+  <!-- ── RIGHT COLUMN : stats + today's tasks ────────────────────── -->
+  <div class="col-lg-4">
+
+    <!-- Focus stats -->
+    <div class="card border-0 p-4 mb-3">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-chart-bar me-2 text-primary"></i>Focus Stats
+      </h6>
+      <div class="d-flex justify-content-between py-2 border-bottom">
+        <span class="text-muted small">Today's Focus</span>
+        <span class="fw-bold small text-primary">{{ today_mins }} mins</span>
+      </div>
+      <div class="d-flex justify-content-between py-2 border-bottom">
+        <span class="text-muted small">Total All Time</span>
+        <span class="fw-bold small">
+          {{ (total_mins / 60)|int }}h {{ total_mins % 60 }}m
+        </span>
+      </div>
+      <div class="d-flex justify-content-between py-2">
+        <span class="text-muted small">Sessions Logged</span>
+        <span class="fw-bold small">{{ recent|length }}</span>
+      </div>
+    </div>
+
+    <!-- Weekly mini-chart -->
+    <div class="card border-0 p-4 mb-3">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-calendar-week me-2 text-primary"></i>This Week
+      </h6>
+      <div class="d-flex align-items-end gap-2" style="height:60px;">
+        {% set max_w = (week_focus|map(attribute='mins')|list)|max if week_focus else 1 %}
+        {% set max_w = max_w if max_w > 0 else 1 %}
+        {% for day in week_focus %}
+        {% set bar_h = (day.mins / max_w * 56)|int %}
+        <div class="d-flex flex-column align-items-center flex-grow-1 gap-1">
+          <div style="width:100%; border-radius:5px;
+               height:{{ [bar_h, 4]|max }}px;
+               background:{% if day.mins > 0 %}#6366f1{% else %}var(--border){% endif %};
+               transition:height .3s;"></div>
+          <span class="text-muted" style="font-size:.6rem;">{{ day.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── TODAY'S COMPLETED HABITS ──────────────────────────────── -->
+    <div class="card border-0 p-4 mb-3">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold mb-0">
+          <i class="fa-solid fa-check-circle me-2 text-success"></i>Completed Today
+        </h6>
+        <span class="badge rounded-pill"
+              style="background:#22c55e20;color:#16a34a;font-size:.72rem;"
+              id="todayCountBadge">
+          {{ today_habits|length }}
+        </span>
+      </div>
+
+      {% if today_habits %}
+      <div id="todayHabitsList">
+        {% for item in today_habits %}
+        <div class="done-item">
+          <div class="done-check">
+            <i class="fa-solid fa-check" style="color:#16a34a;font-size:.7rem;"></i>
+          </div>
+          <div class="flex-grow-1 min-width-0">
+            <p class="fw-semibold mb-0 small text-truncate">
+              {{ item.habit.title }}
+            </p>
+            <p class="text-muted mb-0" style="font-size:.68rem;">
+              {% if item.habit.category %}
+              <span style="color:{{ item.habit.category.color }};">
+                {{ item.habit.category.name }}
+              </span>
+              · {% endif %}
+              +{{ item.log.xp_earned }} XP
+            </p>
+          </div>
+          {% if item.log.notes %}
+          <span title="{{ item.log.notes }}"
+                style="cursor:help;color:var(--text-muted);font-size:.8rem;">
+            <i class="fa-solid fa-note-sticky"></i>
+          </span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="mt-3 pt-2 border-top">
+        <div class="d-flex justify-content-between text-muted small">
+          <span>XP earned today</span>
+          <span class="fw-bold" style="color:#f59e0b;">
+            +{{ today_habits | sum(attribute='log.xp_earned') }} XP
+          </span>
+        </div>
+      </div>
+      {% else %}
+      <div class="text-center py-3" id="noTasksMsg">
+        <i class="fa-solid fa-seedling text-muted"
+           style="font-size:1.8rem;opacity:.35;"></i>
+        <p class="text-muted small mt-2 mb-2">No habits completed yet today.</p>
+        <a href="{{ url_for('user.habits') }}"
+           class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+          <i class="fa-solid fa-list-check me-1"></i>Go to My Habits
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent focus sessions -->
+    <div class="card border-0 p-4">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-clock me-2 text-primary"></i>Recent Sessions
+      </h6>
+      {% if recent %}
+        {% for fs in recent %}
+        <div class="d-flex align-items-start gap-2 py-2 border-bottom">
+          <div style="width:30px;height:30px;border-radius:8px;background:#6366f120;
+                      display:flex;align-items:center;justify-content:center;
+                      flex-shrink:0;margin-top:2px;">
+            <i class="fa-solid fa-stopwatch"
+               style="color:#6366f1;font-size:.72rem;"></i>
+          </div>
+          <div class="flex-grow-1 min-width-0">
+            <p class="fw-semibold mb-0" style="font-size:.77rem;">
+              {{ fs.work_minutes }} min × {{ fs.sessions_done }}
+              <span class="text-muted fw-normal">
+                ({{ fs.work_minutes * fs.sessions_done }} total)
+              </span>
+            </p>
+            {% if fs.habit %}
+            <p class="mb-0" style="font-size:.7rem;">
+              <i class="fa-solid fa-link me-1 text-muted"></i>
+              {{ fs.habit.title }}
+              {% if fs.habit_completed %}
+              <span class="badge rounded-pill ms-1"
+                    style="background:#22c55e20;color:#16a34a;font-size:.6rem;">
+                <i class="fa-solid fa-check me-1"></i>Done
+              </span>
+              {% endif %}
+            </p>
+            {% endif %}
+            {% if fs.note %}
+            <p class="text-muted mb-0" style="font-size:.67rem;">
+              <i class="fa-solid fa-note-sticky me-1"></i>{{ fs.note }}
+            </p>
+            {% endif %}
+          </div>
+          <div class="text-end flex-shrink-0">
+            <span class="text-muted d-block" style="font-size:.67rem;">
+              {{ fs.started_at.strftime('%b %d') }}
+            </span>
+            <span class="text-muted d-block" style="font-size:.65rem;">
+              {{ fs.started_at.strftime('%H:%M') }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted small text-center py-2 mb-0">
+          No sessions logged yet.
+        </p>
+      {% endif %}
+    </div>
+
+  </div><!-- /col-lg-4 -->
+</div>
+
+{# Pass the latest session id so JS can offer habit completion after a log #}
+{% if new_session_id %}
+<input type="hidden" id="latestSessionId" value="{{ new_session_id }}">
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Server constants ───────────────────────────────────────────── */
+const CSRF       = document.querySelector('meta[name="csrf-token"]')?.content || '';
+const SHORT_MINS = {{ settings.pomodoro_break_mins }};
+const LONG_MINS  = {{ settings.pomodoro_long_break }};
+
+/* ── Mutable work duration (can be changed without page reload) ─── */
+let currentWorkMins = {{ settings.pomodoro_work_mins }};
+
+/* ── Timer state ────────────────────────────────────────────────── */
+let totalSecs    = currentWorkMins * 60;
+let remaining    = totalSecs;
+let running      = false;
+let timerID      = null;
+let sessionsDone = 0;
+let currentPhase = 'work';    // 'work' | 'short' | 'long'
+
+/* Grab session id if the page loaded after a successful log */
+let lastLoggedSessionId = null;
+const _sidEl = document.getElementById('latestSessionId');
+if (_sidEl) lastLoggedSessionId = parseInt(_sidEl.value) || null;
+
+/* ── Phase control ──────────────────────────────────────────────── */
+function setPhase(phase, mins) {
+  if (running) return; // don't switch mid-session
+  currentPhase = phase;
+
+  clearInterval(timerID);
+  running = false;
+
+  ['phaseWork','phaseShort','phaseLong'].forEach(id => {
+    document.getElementById(id)?.classList.remove('active');
+  });
+  const phaseIdMap = { work: 'phaseWork', short: 'phaseShort', long: 'phaseLong' };
+  document.getElementById(phaseIdMap[phase])?.classList.add('active');
+
+  totalSecs = mins * 60;
+  remaining = totalSecs;
+  updateDisplay();
+  updateArc();
+  resetBtnState();
+  document.getElementById('phaseLabel').textContent =
+    phase === 'work'  ? `Ready to focus for ${mins} minutes` :
+    phase === 'short' ? `Short break — ${mins} minutes`      :
+                        `Long break — ${mins} minutes`;
+
+  if (phase === 'work') {
+    document.getElementById('workMinsField').value = mins;
+  }
+  hidePrompt();
+}
+
+/* ── Custom duration ────────────────────────────────────────────── */
+function applyPreset(mins) {
+  if (running) {
+    showToast('Pause the timer before changing duration.', 'warning');
+    return;
+  }
+  currentWorkMins = mins;
+  document.getElementById('customMinsInput').value = mins;
+
+  // Update active preset highlight
+  document.querySelectorAll('.dur-preset').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.mins) === mins);
+  });
+
+  setPhase('work', mins);
+  showToast(`Focus duration set to ${mins} minutes.`, 'info');
+}
+
+function applyCustomMins() {
+  if (running) {
+    showToast('Pause the timer before changing duration.', 'warning');
+    return;
+  }
+  const val = parseInt(document.getElementById('customMinsInput').value, 10);
+  if (!val || val < 1 || val > 180) {
+    showToast('Enter a duration between 1 and 180 minutes.', 'warning');
+    return;
+  }
+  currentWorkMins = val;
+
+  // Remove active from all presets
+  document.querySelectorAll('.dur-preset').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.mins) === val);
+  });
+
+  setPhase('work', val);
+  showToast(`Focus duration set to ${val} minutes.`, 'info');
+}
+
+function saveDefaultDuration() {
+  const mins = parseInt(document.getElementById('customMinsInput').value, 10) || currentWorkMins;
+  const fd = new FormData();
+  fd.append('csrf_token', CSRF);
+  fd.append('pomodoro_work_mins', mins);
+
+  fetch('/user/settings', {
+    method:  'POST',
+    headers: { 'X-CSRFToken': CSRF },
+    body:    fd,
+  }).then(r => {
+    // The settings page always redirects; a 302 means success
+    if (r.ok || r.redirected || r.status === 302 || r.status === 200) {
+      showToast(`${mins}-minute focus saved as your default.`, 'success');
+    } else {
+      showToast('Could not save default. Update it in Settings.', 'warning');
+    }
+  }).catch(() => {
+    showToast('Could not save default. Update it in Settings.', 'warning');
+  });
+}
+
+/* ── Timer start / pause ────────────────────────────────────────── */
+function toggleTimer() {
+  if (running) {
+    clearInterval(timerID);
+    running = false;
+    document.getElementById('startIcon').className = 'fa-solid fa-play me-2';
+    document.getElementById('startLabel').textContent = 'Resume';
+  } else {
+    running = true;
+    document.getElementById('startIcon').className = 'fa-solid fa-pause me-2';
+    document.getElementById('startLabel').textContent = 'Pause';
+    timerID = setInterval(tick, 1000);
+  }
+}
+
+function tick() {
+  remaining--;
+  if (remaining <= 0) {
+    clearInterval(timerID);
+    running   = false;
+    remaining = 0;
+    sessionsDone++;
+    updateDots();
+    resetBtnState('Done!');
+    document.getElementById('phaseLabel').textContent =
+      '🎉 Session complete! Log it below.';
+    if ('Notification' in window) {
+      new Notification('HabitHero', { body: 'Focus session complete! 🎉' });
+    }
+    checkLinkedHabit();
+  }
+  updateDisplay();
+  updateArc();
+}
+
+function resetTimer() {
+  clearInterval(timerID);
+  running   = false;
+  remaining = totalSecs;
+  updateDisplay();
+  updateArc();
+  resetBtnState();
+  hidePrompt();
+}
+
+/* ── Display ────────────────────────────────────────────────────── */
+function updateDisplay() {
+  const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+  const s = String(remaining % 60).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+}
+
+function updateArc() {
+  const pct = totalSecs > 0 ? remaining / totalSecs : 0;
+  document.getElementById('timerArc')
+    .setAttribute('stroke-dashoffset', (1 - pct) * 628);
+}
+
+function updateDots() {
+  for (let i = 0; i < 4; i++) {
+    const el = document.getElementById(`dot${i}`);
+    if (el) el.className = 'session-dot' + (i < sessionsDone % 4 ? ' done' : '');
+  }
+}
+
+function resetBtnState(label = 'Start') {
+  document.getElementById('startIcon').className = 'fa-solid fa-play me-2';
+  document.getElementById('startLabel').textContent = label;
+}
+
+/* ── Habit prompt ───────────────────────────────────────────────── */
+function checkLinkedHabit() {
+  const habitSel = document.querySelector('select[name="habit_id"]');
+  if (!habitSel || parseInt(habitSel.value) === 0) return;
+  const habitName = habitSel.options[habitSel.selectedIndex].text
+    .replace(/\s*\(.*\)/, '').trim();
+  document.getElementById('promptHabitName').textContent =
+    `Did you complete "${habitName}" today?`;
+  document.getElementById('habitPrompt').style.display  = '';
+  document.getElementById('promptResult').style.display = 'none';
+  document.getElementById('promptButtons').style.display = '';
+}
+
+function hidePrompt() {
+  const p = document.getElementById('habitPrompt');
+  if (p) p.style.display = 'none';
+}
+
+/* ── Mark Complete ──────────────────────────────────────────────── */
+document.getElementById('markCompleteBtn').addEventListener('click', function () {
+  if (!lastLoggedSessionId) {
+    showToast('Log the session first using the form below, then mark the habit complete.', 'warning');
+    return;
+  }
+  this.disabled = true;
+  this.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Saving…';
+
+  const fd = new FormData();
+  fd.append('csrf_token', CSRF);
+
+  fetch(`/user/focus/${lastLoggedSessionId}/complete-habit`, {
+    method:  'POST',
+    headers: { 'Accept': 'application/json', 'X-CSRFToken': CSRF },
+    body:    fd,
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('promptButtons').style.display = 'none';
+    const resultDiv = document.getElementById('promptResult');
+    resultDiv.style.display = '';
+    if (data.success) {
+      resultDiv.innerHTML = `
+        <div class="alert alert-success rounded-3 py-2 small mb-0">
+          <i class="fa-solid fa-check-circle me-1"></i>
+          <strong>${data.habit_title || 'Habit'}</strong> marked as completed!
+          ${data.message}
+        </div>`;
+      document.querySelectorAll('.xp-display').forEach(el => {
+        el.textContent = data.xp + ' XP';
+      });
+      showToast(data.message, 'success');
+    } else if (data.already_done) {
+      resultDiv.innerHTML = `
+        <div class="alert alert-info rounded-3 py-2 small mb-0">
+          <i class="fa-solid fa-info-circle me-1"></i>${data.message}
+        </div>`;
+    } else {
+      resultDiv.innerHTML = `
+        <div class="alert alert-warning rounded-3 py-2 small mb-0">
+          <i class="fa-solid fa-triangle-exclamation me-1"></i>${data.message}
+        </div>`;
+    }
+  })
+  .catch(() => {
+    this.disabled = false;
+    this.innerHTML = '<i class="fa-solid fa-check me-2"></i>Yes, Mark as Completed';
+    showToast('Could not connect. Please try again.', 'danger');
+  });
+});
+
+/* ── Not Yet ────────────────────────────────────────────────────── */
+document.getElementById('notYetBtn').addEventListener('click', () => {
+  document.getElementById('promptButtons').style.display = 'none';
+  const r = document.getElementById('promptResult');
+  r.style.display = '';
+  r.innerHTML = `
+    <div class="alert alert-secondary rounded-3 py-2 small mb-0">
+      <i class="fa-solid fa-clock me-1"></i>
+      No problem — mark it complete anytime from My Habits.
+    </div>`;
+});
+
+/* ── Continue Working ───────────────────────────────────────────── */
+document.getElementById('continueWorkBtn').addEventListener('click', () => {
+  hidePrompt();
+  remaining = totalSecs;
+  updateDisplay();
+  updateArc();
+  resetBtnState();
+  document.getElementById('phaseLabel').textContent =
+    `Ready to focus for ${currentWorkMins} minutes`;
+});
+
+/* ── Notification permission ────────────────────────────────────── */
+if ('Notification' in window && Notification.permission === 'default') {
+  Notification.requestPermission();
+}
+</script>
+{% endblock %}

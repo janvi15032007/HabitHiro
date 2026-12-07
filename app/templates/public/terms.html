@@ -1,0 +1,102 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}Terms of Service{% endblock %}
+{% block extra_css %}
+<style>
+.page-hero{padding:140px 0 80px;background:linear-gradient(135deg,#f0f4ff,#faf0ff);}
+[data-theme="dark"] .page-hero{background:linear-gradient(135deg,#0f172a,#1a0533);}
+.policy-section h4{color:var(--primary);font-weight:700;margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--border);}
+.policy-section{margin-bottom:2.5rem;}
+</style>
+{% endblock %}
+{% block content %}
+<section class="page-hero text-center">
+  <div class="container">
+    <span class="hero-badge mb-3"><i class="fa-solid fa-file-contract"></i> Legal</span>
+    <h1 class="fw-black" style="font-size:clamp(2rem,4vw,3.5rem);">Terms of <span class="gradient-text">Service</span></h1>
+    <p class="text-muted mt-2">Last updated: January 1, 2026</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9" data-animate>
+        <div class="card border-0 p-4 p-md-5" style="border-radius:24px;">
+          <div class="alert border-0 mb-4" style="background:#6366f115;border-left:4px solid #6366f1 !important;border-radius:12px;">
+            <p class="mb-0 small"><i class="fa-solid fa-info-circle text-primary me-2"></i>By accessing or using HabitHero, you agree to be bound by these Terms of Service. Please read them carefully.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-handshake me-2"></i>1. Acceptance of Terms</h4>
+            <p class="text-muted">By creating an account or using HabitHero ("the Service"), you agree to these Terms of Service and our Privacy Policy. If you do not agree, please do not use the Service. These terms apply to all users of the platform.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-user me-2"></i>2. User Accounts</h4>
+            <ul class="text-muted">
+              <li class="mb-2">You must provide accurate information when creating your account.</li>
+              <li class="mb-2">You are responsible for maintaining the security of your password.</li>
+              <li class="mb-2">You must be at least 13 years old to create an account.</li>
+              <li class="mb-2">One person may not maintain more than one account.</li>
+              <li class="mb-0">You must notify us immediately if you suspect unauthorized access to your account.</li>
+            </ul>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-check-double me-2"></i>3. Acceptable Use</h4>
+            <p class="text-muted">You agree not to:</p>
+            <ul class="text-muted">
+              <li class="mb-2">Use the Service for any unlawful purpose</li>
+              <li class="mb-2">Attempt to gain unauthorized access to any part of the Service</li>
+              <li class="mb-2">Interfere with or disrupt the Service or servers</li>
+              <li class="mb-2">Submit false or misleading information</li>
+              <li class="mb-2">Use automated scripts or bots to interact with the Service</li>
+              <li class="mb-0">Reverse engineer or attempt to extract the source code</li>
+            </ul>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-trophy me-2"></i>4. Gamification Elements</h4>
+            <p class="text-muted">XP points, levels, badges, and streaks are virtual elements with no monetary value. We reserve the right to adjust, reset, or modify gamification elements at any time. Artificially inflating XP or gaming the system in bad faith may result in account suspension.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-copyright me-2"></i>5. Intellectual Property</h4>
+            <p class="text-muted">The HabitHero platform, including its design, code, and branding, is the intellectual property of the development team. Content you create (habit titles, descriptions) remains yours. You grant us a limited license to display your content within the Service.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-tag me-2"></i>6. Free Service</h4>
+            <p class="text-muted">HabitHero is currently offered as a free service for educational and personal use. We reserve the right to introduce paid features in the future, but existing free features will remain available to current users at no charge.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-triangle-exclamation me-2"></i>7. Disclaimers & Limitation of Liability</h4>
+            <p class="text-muted">The Service is provided "as is" without any warranty. HabitHero is an academic project and we cannot guarantee 100% uptime or data permanence. In no event shall the developers be liable for any indirect, incidental, or consequential damages arising from your use of the Service.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-ban me-2"></i>8. Account Termination</h4>
+            <p class="text-muted">We reserve the right to suspend or terminate accounts that violate these terms. You may delete your account at any time by contacting us. Upon termination, your data will be removed within 30 days.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-globe me-2"></i>9. Governing Law</h4>
+            <p class="text-muted">These Terms are governed by the laws of India. Any disputes shall be resolved in the courts of the applicable jurisdiction.</p>
+          </div>
+
+          <div class="policy-section">
+            <h4><i class="fa-solid fa-file-pen me-2"></i>10. Changes to Terms</h4>
+            <p class="text-muted">We reserve the right to modify these terms at any time. We will notify users of significant changes. Continued use of the Service after changes constitutes acceptance of the new terms.</p>
+          </div>
+
+          <div class="policy-section mb-0">
+            <h4><i class="fa-solid fa-envelope me-2"></i>11. Contact</h4>
+            <p class="text-muted mb-0">Questions about these Terms? Contact us at <a href="mailto:support@habithero.com" class="text-primary">support@habithero.com</a> or visit our <a href="{{ url_for('public.contact') }}" class="text-primary">Contact page</a>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Redemptions: {{ reward.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.rewards') }}" class="text-decoration-none text-muted">Rewards</a></li>
+    <li class="breadcrumb-item active">{{ reward.name }} — Redemptions</li>
+  </ol>
+</nav>
+
+<div class="d-flex align-items-center gap-3 mb-4 p-3 rounded-3" style="background:{{ reward.color }}15;border:1px solid {{ reward.color }}40;">
+  <div style="width:48px;height:48px;border-radius:12px;background:{{ reward.color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <i class="fa-solid {{ reward.icon }}" style="color:{{ reward.color }};font-size:1.3rem;"></i>
+  </div>
+  <div>
+    <h5 class="fw-bold mb-0">{{ reward.name }}</h5>
+    <p class="text-muted small mb-0">
+      {{ reward.xp_cost }} XP · Stock: {% if reward.stock == -1 %}Unlimited{% else %}{{ reward.stock }} remaining{% endif %}
+      · {{ redemptions|length }} total redemptions
+    </p>
+  </div>
+</div>
+
+{% if redemptions %}
+<div class="card border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background:var(--surface);">
+        <tr>
+          <th class="py-3 ps-4">User</th>
+          <th class="py-3">Email</th>
+          <th class="py-3">XP Spent</th>
+          <th class="py-3">Redeemed At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ur in redemptions %}
+        <tr>
+          <td class="ps-4 fw-semibold small">{{ ur.user.username }}</td>
+          <td class="text-muted small">{{ ur.user.email }}</td>
+          <td><span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;">{{ ur.xp_spent }} XP</span></td>
+          <td class="text-muted small">{{ ur.redeemed_at.strftime('%b %d, %Y %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="fa-solid fa-inbox fa-2x mb-2 opacity-25"></i>
+  <p>No redemptions yet.</p>
+</div>
+{% endif %}
+{% endblock %}

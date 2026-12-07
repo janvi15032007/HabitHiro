@@ -1,0 +1,156 @@
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="avatar-lg mx-auto mb-2">
+      {% if current_user.avatar and current_user.avatar != 'default_avatar.png' %}
+        <img src="{{ url_for('static', filename='uploads/avatars/' ~ current_user.avatar) }}"
+             alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+      {% else %}
+        {{ current_user.username[0].upper() }}
+      {% endif %}
+    </div>
+    <p class="fw-bold mb-0 text-white small">{{ current_user.username }}</p>
+    <p class="text-muted-light" style="font-size:0.72rem;">{{ current_user.get_level_name() }}</p>
+    <div class="xp-bar-wrapper">
+      <div class="xp-bar" style="width:{{ [current_user.xp % 100, 100]|min }}%;"></div>
+    </div>
+    <p class="text-muted-light mt-1" style="font-size:0.68rem;" id="sidebarXP">
+      <i class="fa-solid fa-bolt text-warning me-1"></i>{{ current_user.xp }} XP
+    </p>
+  </div>
+
+  <nav class="sidebar-nav mt-1">
+
+    <!-- ── MAIN ── -->
+    <p class="sidebar-section-label">MAIN</p>
+
+    <a href="{{ url_for('user.dashboard') }}"
+       class="sidebar-link {% if request.endpoint == 'user.dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-chart-pie"></i><span>Dashboard</span>
+    </a>
+
+    <a href="{{ url_for('user.habits') }}"
+       class="sidebar-link {% if request.endpoint in ['user.habits','user.add_habit','user.edit_habit','user.habit_detail'] %}active{% endif %}">
+      <i class="fa-solid fa-check-double"></i><span>My Habits</span>
+    </a>
+
+    <a href="{{ url_for('user.garden') }}"
+       class="sidebar-link {% if request.endpoint in ['user.garden','user.garden_water'] %}active{% endif %}">
+      <i class="fa-solid fa-seedling text-success"></i><span>Habit Garden</span>
+      {% set mature_cnt = current_user.mature_plants_count() %}
+      {% if mature_cnt > 0 %}
+        <span class="badge ms-auto" style="background:#10b98125;color:#10b981;font-size:0.6rem;">{{ mature_cnt }}🌸</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('user.recovery') }}"
+       class="sidebar-link {% if request.endpoint in ['user.recovery','user.recovery_accept','user.recovery_complete','user.recovery_dismiss'] %}active{% endif %}">
+      <i class="fa-solid fa-heart-pulse text-danger"></i><span>Recovery Mode</span>
+      {% set pend_rec = current_user.pending_recoveries_count() %}
+      {% if pend_rec > 0 %}
+        <span class="badge bg-warning text-dark ms-auto" style="font-size:0.62rem;">{{ pend_rec }}</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('user.calendar') }}"
+       class="sidebar-link {% if request.endpoint == 'user.calendar' %}active{% endif %}">
+      <i class="fa-regular fa-calendar"></i><span>Habit Calendar</span>
+    </a>
+
+    <a href="{{ url_for('user.challenges') }}"
+       class="sidebar-link {% if request.endpoint in ['user.challenges','user.join_challenge'] %}active{% endif %}">
+      <i class="fa-solid fa-flag"></i><span>Challenges</span>
+    </a>
+
+    <a href="{{ url_for('user.achievements') }}"
+       class="sidebar-link {% if request.endpoint == 'user.achievements' %}active{% endif %}">
+      <i class="fa-solid fa-medal"></i><span>Achievements</span>
+    </a>
+
+    <!-- ── INSIGHTS ── -->
+    <p class="sidebar-section-label mt-2">INSIGHTS</p>
+
+    <a href="{{ url_for('user.analytics') }}"
+       class="sidebar-link {% if request.endpoint == 'user.analytics' %}active{% endif %}">
+      <i class="fa-solid fa-chart-line"></i><span>Analytics</span>
+    </a>
+
+    <a href="{{ url_for('user.streaks') }}"
+       class="sidebar-link {% if request.endpoint == 'user.streaks' %}active{% endif %}">
+      <i class="fa-solid fa-fire"></i><span>Streak Center</span>
+      {% if current_user.current_streak > 0 %}
+        <span class="badge ms-auto" style="background:#ef444420;color:#ef4444;font-size:0.6rem;">{{ current_user.current_streak }}🔥</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('user.reports') }}"
+       class="sidebar-link {% if request.endpoint in ['user.reports','user.reports_export'] %}active{% endif %}">
+      <i class="fa-solid fa-file-chart-column"></i><span>Reports</span>
+    </a>
+
+    <!-- ── TOOLS ── -->
+    <p class="sidebar-section-label mt-2">TOOLS</p>
+
+    <a href="{{ url_for('user.focus') }}"
+       class="sidebar-link {% if request.endpoint == 'user.focus' %}active{% endif %}">
+      <i class="fa-solid fa-stopwatch"></i><span>Focus Mode</span>
+    </a>
+
+    <a href="{{ url_for('user.journal') }}"
+       class="sidebar-link {% if request.endpoint in ['user.journal','user.journal_new','user.journal_edit'] %}active{% endif %}">
+      <i class="fa-solid fa-book-open"></i><span>Journal</span>
+    </a>
+
+    <a href="{{ url_for('user.mood') }}"
+       class="sidebar-link {% if request.endpoint == 'user.mood' %}active{% endif %}">
+      <i class="fa-solid fa-face-smile"></i><span>Mood Tracker</span>
+    </a>
+
+    <a href="{{ url_for('user.library') }}"
+       class="sidebar-link {% if request.endpoint in ['user.library','user.clone_template','user.customize_template'] %}active{% endif %}">
+      <i class="fa-solid fa-book-bookmark"></i><span>Habit Library</span>
+    </a>
+
+    <a href="{{ url_for('user.rewards') }}"
+       class="sidebar-link {% if request.endpoint in ['user.rewards','user.redeem_reward'] %}active{% endif %}">
+      <i class="fa-solid fa-gift"></i><span>Rewards</span>
+    </a>
+
+    <!-- ── ACCOUNT ── -->
+    <p class="sidebar-section-label mt-2">ACCOUNT</p>
+
+    <a href="{{ url_for('user.notifications') }}"
+       class="sidebar-link {% if request.endpoint == 'user.notifications' %}active{% endif %}">
+      <i class="fa-solid fa-bell"></i><span>Notifications</span>
+      {% set nc = current_user.unread_notifications_count() %}
+      {% if nc > 0 %}<span class="badge bg-danger ms-auto">{{ nc }}</span>{% endif %}
+    </a>
+
+    <a href="{{ url_for('user.profile') }}"
+       class="sidebar-link {% if request.endpoint == 'user.profile' %}active{% endif %}">
+      <i class="fa-solid fa-user"></i><span>Profile</span>
+    </a>
+
+    <a href="{{ url_for('user.settings') }}"
+       class="sidebar-link {% if request.endpoint == 'user.settings' %}active{% endif %}">
+      <i class="fa-solid fa-gear"></i><span>Settings</span>
+    </a>
+
+    <a href="{{ url_for('user.support') }}"
+       class="sidebar-link {% if request.endpoint == 'user.support' %}active{% endif %}">
+      <i class="fa-solid fa-life-ring"></i><span>Support</span>
+    </a>
+
+    <div class="sidebar-divider"></div>
+
+    {% if current_user.is_admin() %}
+    <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link">
+      <i class="fa-solid fa-shield-halved"></i><span>Admin Panel</span>
+    </a>
+    {% endif %}
+
+    <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger-soft">
+      <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+    </a>
+
+  </nav>
+</aside>

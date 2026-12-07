@@ -1,0 +1,103 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}Contact Us{% endblock %}
+{% block extra_css %}
+<style>
+.page-hero{padding:140px 0 80px;background:linear-gradient(135deg,#f0f4ff,#faf0ff);}
+[data-theme="dark"] .page-hero{background:linear-gradient(135deg,#0f172a,#1a0533);}
+.contact-icon-box{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.social-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;color:var(--text-muted);text-decoration:none;transition:all 0.2s;}
+.social-btn:hover{background:var(--gradient-primary);color:white;border-color:transparent;}
+</style>
+{% endblock %}
+{% block content %}
+<section class="page-hero text-center">
+  <div class="container">
+    <span class="hero-badge mb-3"><i class="fa-solid fa-envelope"></i> Contact Us</span>
+    <h1 class="fw-black" style="font-size:clamp(2.5rem,5vw,4rem);">Get in <span class="gradient-text">Touch</span></h1>
+    <p class="lead text-muted mt-3">Have a question, feedback, or need support? We are here to help.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5">
+      <!-- Form -->
+      <div class="col-lg-7" data-animate>
+        <div class="card border-0 p-4 p-md-5" style="border-radius:24px;">
+          <h3 class="fw-black mb-1">Send us a Message</h3>
+          <p class="text-muted mb-4">We reply within 24 hours.</p>
+          <form action="{{ url_for('public.contact') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+                <input type="text" name="name" class="form-control form-control-lg" placeholder="John Doe" value="{{ form.name.data or '' }}" required>
+                {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors[0] }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
+                <input type="email" name="email" class="form-control form-control-lg" placeholder="you@email.com" value="{{ form.email.data or '' }}" required>
+                {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors[0] }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold small">Subject</label>
+                <input type="text" name="subject" class="form-control form-control-lg" placeholder="How can we help?" value="{{ form.subject.data or '' }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold small">Message <span class="text-danger">*</span></label>
+                <textarea name="message" class="form-control" rows="6" placeholder="Tell us more..." required>{{ form.message.data or '' }}</textarea>
+                {% if form.message.errors %}<div class="text-danger small mt-1">{{ form.message.errors[0] }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-gradient btn-lg rounded-pill px-5 w-100 fw-bold py-3">
+                  <i class="fa-solid fa-paper-plane me-2"></i>Send Message
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <!-- Info -->
+      <div class="col-lg-5" data-animate>
+        <div class="mb-4">
+          <h4 class="fw-black mb-4">Contact Information</h4>
+          {% for icon, color, label, val in [
+            ('fa-envelope','#6366f1','Email','support@habithero.com'),
+            ('fa-phone','#10b981','Phone','+1 (555) 123-4567'),
+            ('fa-location-dot','#a855f7','Address','123 Innovation Drive, Tech City'),
+            ('fa-clock','#f59e0b','Support Hours','Mon–Fri, 9 AM – 6 PM IST')
+          ] %}
+          <div class="d-flex gap-3 mb-4">
+            <div class="contact-icon-box" style="background:{{ color }}15;">
+              <i class="fa-solid {{ icon }}" style="color:{{ color }};font-size:1.1rem;"></i>
+            </div>
+            <div><p class="text-muted mb-0" style="font-size:0.75rem;font-weight:700;text-transform:uppercase;">{{ label }}</p><p class="fw-semibold mb-0">{{ val }}</p></div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="mb-4">
+          <h6 class="fw-bold mb-3">Follow Us</h6>
+          {% for icon, name in [('fa-twitter','Twitter'),('fa-instagram','Instagram'),('fa-linkedin-in','LinkedIn'),('fa-github','GitHub')] %}
+          <a href="#" class="social-btn me-2"><i class="fa-brands {{ icon }}"></i></a>
+          {% endfor %}
+        </div>
+        <!-- Map placeholder -->
+        <div class="rounded-4 overflow-hidden shadow-sm" style="height:220px;background:linear-gradient(135deg,#e0e7ff,#f3e8ff);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#6366f1;">
+          <i class="fa-solid fa-map-location-dot" style="font-size:3rem;opacity:0.5;"></i>
+          <p class="mt-2 mb-0 fw-semibold opacity-75">Google Map Placeholder</p>
+          <p class="small opacity-50">123 Innovation Drive, Tech City</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ quick links -->
+<section class="py-5" style="background:var(--surface);">
+  <div class="container text-center" data-animate>
+    <h3 class="fw-black mb-3">Need Quick Answers?</h3>
+    <p class="text-muted mb-4">Check our FAQ page for instant answers to common questions.</p>
+    <a href="{{ url_for('public.faq') }}" class="btn btn-outline-primary rounded-pill px-5 py-3 fw-semibold">Browse FAQ</a>
+  </div>
+</section>
+{% endblock %}

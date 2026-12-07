@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .dashboard-container {
+        display: flex;
+        min-height: calc(100vh - 120px);
+        gap: 24px;
+    }
+    .sidebar {
+        width: 260px;
+        background: var(--surface-color);
+        border-radius: 20px;
+        padding: 24px 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        height: fit-content;
+    }
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        padding: 12px 16px;
+        color: #64748b;
+        text-decoration: none;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+    }
+    .sidebar-link i {
+        width: 24px;
+        font-size: 1.1rem;
+        margin-right: 12px;
+    }
+    .sidebar-link:hover, .sidebar-link.active {
+        background: rgba(99, 102, 241, 0.1);
+        color: #4f46e5;
+        transform: translateX(5px);
+    }
+    .main-content {
+        flex: 1;
+    }
+    .stat-card {
+        background: var(--surface-color);
+        border-radius: 20px;
+        padding: 24px;
+        border: none;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .bg-percentage { background: var(--success-gradient); }
+    .bg-level { background: var(--primary-gradient); }
+    .bg-streak { background: var(--danger-gradient); }
+    .bg-total { background: var(--warning-gradient); }
+    
+    .chart-container {
+        background: var(--surface-color);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+</style>
+
+<div class="dashboard-container flex-column flex-md-row">
+    <!-- Sidebar -->
+    <div class="sidebar d-none d-md-block fade-in-up" style="animation-delay: 0.1s;">
+        <div class="d-flex align-items-center mb-5 mt-2 px-2">
+            <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold" style="width: 48px; height: 48px; font-size: 1.2rem;">
+                {{ current_user.username[0].upper() }}
+            </div>
+            <div class="ms-3">
+                <h6 class="mb-0 fw-bold text-dark">{{ current_user.username }}</h6>
+                <small class="text-muted">Level {{ current_user.level_id }} Explorer</small>
+            </div>
+        </div>
+
+        <h6 class="text-muted mb-3 px-2" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700;">Menu</h6>
+        <a href="{{ url_for('auth.dashboard') }}" class="sidebar-link"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+        <a href="{{ url_for('auth.dashboard') }}" class="sidebar-link"><i class="fa-solid fa-list-check"></i> My Habits</a>
+        <a href="{{ url_for('auth.calendar') }}" class="sidebar-link"><i class="fa-regular fa-calendar"></i> Calendar</a>
+        <a href="{{ url_for('auth.analytics') }}" class="sidebar-link active"><i class="fa-solid fa-chart-line"></i> Analytics</a>
+        <a href="{{ url_for('auth.profile') }}" class="sidebar-link"><i class="fa-solid fa-user"></i> Profile</a>
+        <a href="{{ url_for('auth.dashboard') }}#badges-section" class="sidebar-link"><i class="fa-solid fa-award"></i> Badges</a>
+        <a href="{{ url_for('auth.profile') }}" class="sidebar-link"><i class="fa-solid fa-gear"></i> Settings</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4 fade-in-up" style="animation-delay: 0.2s;">
+            <div>
+                <h3 class="fw-bold mb-1 text-dark">Analytics Overview 📈</h3>
+                <p class="text-muted mb-0">Track your performance and growth over time.</p>
+            </div>
+        </div>
+
+        <!-- Progress Cards -->
+        <div class="row g-4 mb-4 fade-in-up" style="animation-delay: 0.3s;">
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card h-100">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 fw-semibold text-uppercase" style="font-size: 0.8rem; letter-spacing: 0.5px;">Weekly Completion</p>
+                            <h3 class="fw-bold mb-0 text-dark">{{ completion_percentage }}%</h3>
+                        </div>
+                        <div class="stat-icon bg-percentage"><i class="fa-solid fa-check-double"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card h-100">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 fw-semibold text-uppercase" style="font-size: 0.8rem; letter-spacing: 0.5px;">Current Level</p>
+                            <h3 class="fw-bold mb-0 text-dark">{{ current_user.level_id }}</h3>
+                        </div>
+                        <div class="stat-icon bg-level"><i class="fa-solid fa-star"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card h-100">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 fw-semibold text-uppercase" style="font-size: 0.8rem; letter-spacing: 0.5px;">Day Streak</p>
+                            <h3 class="fw-bold mb-0 text-dark">{{ current_user.current_streak or 0 }}</h3>
+                        </div>
+                        <div class="stat-icon bg-streak"><i class="fa-solid fa-fire"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card h-100">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-1 fw-semibold text-uppercase" style="font-size: 0.8rem; letter-spacing: 0.5px;">Total Habits</p>
+                            <h3 class="fw-bold mb-0 text-dark">{{ total_habits }}</h3>
+                        </div>
+                        <div class="stat-icon bg-total"><i class="fa-solid fa-list-check"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4 fade-in-up" style="animation-delay: 0.4s;">
+            <!-- Weekly Chart -->
+            <div class="col-lg-6">
+                <div class="chart-container h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-chart-column me-2 text-primary"></i> Last 7 Days</h5>
+                    </div>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Chart -->
+            <div class="col-lg-6">
+                <div class="chart-container h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-calendar-days me-2 text-success"></i> Last 30 Days</h5>
+                    </div>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4 fade-in-up" style="animation-delay: 0.5s;">
+            <!-- XP Growth Chart -->
+            <div class="col-12">
+                <div class="chart-container h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-bolt me-2 text-warning"></i> XP Growth (30 Days)</h5>
+                    </div>
+                    <div style="position: relative; height: 350px; width: 100%;">
+                        <canvas id="xpChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+        const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+        const xpCtx = document.getElementById('xpChart').getContext('2d');
+        
+        // Gradient for Weekly
+        let wGradient = weeklyCtx.createLinearGradient(0, 0, 0, 400);
+        wGradient.addColorStop(0, '#6366f1');
+        wGradient.addColorStop(1, '#a855f7');
+        
+        // Gradient for XP Area
+        let xpGradient = xpCtx.createLinearGradient(0, 0, 0, 400);
+        xpGradient.addColorStop(0, 'rgba(245, 158, 11, 0.4)');
+        xpGradient.addColorStop(1, 'rgba(245, 158, 11, 0.05)');
+
+        // Base config
+        const baseOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#94a3b8' },
+                    grid: { color: '#f1f5f9', borderDash: [4, 4], drawBorder: false }
+                },
+                x: {
+                    ticks: { color: '#94a3b8' },
+                    grid: { display: false, drawBorder: false }
+                }
+            },
+            animation: { y: { duration: 1000, easing: 'easeOutQuart' } }
+        };
+
+        // 1. Weekly Bar Chart
+        new Chart(weeklyCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ chart_data.weekly.labels|tojson|safe }},
+                datasets: [{
+                    label: 'Habits Completed',
+                    data: {{ chart_data.weekly.data|tojson|safe }},
+                    backgroundColor: wGradient,
+                    borderRadius: 8,
+                    barThickness: 30
+                }]
+            },
+            options: {
+                ...baseOptions,
+                scales: {
+                    ...baseOptions.scales,
+                    y: { ...baseOptions.scales.y, ticks: { stepSize: 1, color: '#94a3b8' } }
+                }
+            }
+        });
+
+        // 2. Monthly Line Chart
+        new Chart(monthlyCtx, {
+            type: 'line',
+            data: {
+                labels: {{ chart_data.monthly.labels|tojson|safe }},
+                datasets: [{
+                    label: 'Habits Completed',
+                    data: {{ chart_data.monthly.data|tojson|safe }},
+                    borderColor: '#10b981',
+                    backgroundColor: '#10b981',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#10b981',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                ...baseOptions,
+                scales: {
+                    x: { ticks: { color: '#94a3b8', maxTicksLimit: 7 }, grid: { display: false } },
+                    y: { ...baseOptions.scales.y, ticks: { stepSize: 1, color: '#94a3b8' } }
+                }
+            }
+        });
+
+        // 3. XP Growth Area Chart
+        new Chart(xpCtx, {
+            type: 'line',
+            data: {
+                labels: {{ chart_data.xp.labels|tojson|safe }},
+                datasets: [{
+                    label: 'Total XP',
+                    data: {{ chart_data.xp.data|tojson|safe }},
+                    borderColor: '#f59e0b',
+                    backgroundColor: xpGradient,
+                    borderWidth: 3,
+                    fill: true,
+                    pointRadius: 0,
+                    pointHoverRadius: 6,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                ...baseOptions,
+                scales: {
+                    x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 }, grid: { display: false } }
+                },
+                plugins: {
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

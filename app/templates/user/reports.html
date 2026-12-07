@@ -1,0 +1,102 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Reports</h4><p class="text-muted small mb-0">{{ start.strftime('%b %d') }} – today</p></div>
+  <div class="d-flex gap-2">
+    {% for d, label in [(7,'7d'),(30,'30d'),(90,'90d')] %}
+    <a href="{{ url_for('user.reports', period=d) }}"
+       class="btn btn-sm rounded-pill fw-semibold {{ 'btn-gradient' if days==d else 'btn-outline-secondary' }}">{{ label }}</a>
+    {% endfor %}
+    <a href="{{ url_for('user.reports_export', period=days) }}" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold">
+      <i class="fa-solid fa-download me-1"></i>CSV
+    </a>
+  </div>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+  {% for icon, color, label, val in [
+    ('fa-check-double','#10b981','Total Completions', total_comp),
+    ('fa-bolt','#f59e0b','XP Earned', total_xp_period),
+    ('fa-list-check','#6366f1','Habits Tracked', habit_stats|length),
+    ('fa-fire','#ef4444','Current Streak', current_user.current_streak|string ~ ' days')
+  ] %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon mb-3" style="background:{{ color }}20;">
+        <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+      </div>
+      <h4 class="fw-black mb-0">{{ val }}</h4>
+      <p class="text-muted small mb-0">{{ label }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Daily chart -->
+<div class="card border-0 p-4 mb-4">
+  <h5 class="fw-bold mb-1">Daily Completions</h5>
+  <p class="text-muted small mb-4">Habit completions per day over the selected period</p>
+  <canvas id="dailyChart" height="{{ '120' if days <= 30 else '80' }}"></canvas>
+</div>
+
+<!-- Per-habit breakdown -->
+<div class="card border-0 p-4">
+  <h5 class="fw-bold mb-3">Habit Breakdown</h5>
+  {% if habit_stats %}
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Habit</th><th>Category</th><th>Completions</th><th>XP Earned</th><th>Rate</th></tr></thead>
+      <tbody>
+      {% for s in habit_stats %}
+      <tr>
+        <td class="fw-semibold small">{{ s.habit.title }}</td>
+        <td>
+          {% if s.habit.category %}
+          <span class="badge rounded-pill" style="background:{{ s.habit.category.color }}20;color:{{ s.habit.category.color }};font-size:.7rem;">{{ s.habit.category.name }}</span>
+          {% else %}<span class="text-muted small">—</span>{% endif %}
+        </td>
+        <td><span class="badge bg-primary rounded-pill px-2">{{ s.count }}</span></td>
+        <td><span class="fw-bold small" style="color:#f59e0b;">{{ s.xp }} XP</span></td>
+        <td>
+          {% set rate = (s.count / days * 100)|int %}
+          <div class="d-flex align-items-center gap-2">
+            <div style="flex:1;height:6px;border-radius:99px;background:var(--border);overflow:hidden;min-width:60px;">
+              <div style="height:100%;width:{{ rate }}%;background:var(--gradient-primary);border-radius:99px;"></div>
+            </div>
+            <span class="text-muted" style="font-size:.72rem;width:30px;">{{ rate }}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted text-center py-4 mb-0">No completions in this period.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dailyLabels = {{ daily | map(attribute='date') | list | tojson }};
+const dailyCounts = {{ daily | map(attribute='count') | list | tojson }};
+new Chart(document.getElementById('dailyChart'), {
+  type: 'bar',
+  data: {
+    labels: dailyLabels,
+    datasets: [{ data: dailyCounts, backgroundColor: 'rgba(99,102,241,.75)', borderRadius: 6, borderSkipped: false }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { maxTicksLimit: 10 } },
+      y: { beginAtZero: true, ticks: { stepSize: 1 } }
+    }
+  }
+});
+</script>
+{% endblock %}

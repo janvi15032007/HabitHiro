@@ -1,0 +1,130 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-black mb-0">Reports</h4>
+    <p class="text-muted small mb-0">
+      {{ range_start.strftime('%b %d, %Y') }} – {{ range_end.strftime('%b %d, %Y') }}
+    </p>
+  </div>
+  <a href="{{ url_for('admin.reports_export', start=range_start.isoformat(), end=range_end.isoformat()) }}"
+     class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+    <i class="fa-solid fa-download me-1"></i>Export CSV
+  </a>
+</div>
+
+<!-- Date range filter -->
+<div class="card border-0 p-3 mb-4">
+  <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
+    <label class="text-muted small fw-semibold me-1">Date Range:</label>
+    <input type="date" name="start" class="form-control form-control-sm rounded-3" style="width:145px;"
+           value="{{ range_start.isoformat() }}">
+    <span class="text-muted small">to</span>
+    <input type="date" name="end" class="form-control form-control-sm rounded-3" style="width:145px;"
+           value="{{ range_end.isoformat() }}">
+    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">Apply</button>
+    <!-- Quick presets -->
+    {% for label, url in preset_urls %}
+    <a href="{{ url }}" class="btn btn-sm btn-outline-secondary rounded-pill">{{ label }}</a>
+    {% endfor %}
+  </form>
+</div>
+
+<!-- Daily completions chart -->
+<div class="card border-0 p-4 mb-4">
+  <h5 class="fw-bold mb-1">Daily Habit Completions</h5>
+  <p class="text-muted small mb-4">Platform-wide completions per day over selected range</p>
+  <canvas id="dailyChart" height="120"></canvas>
+</div>
+
+<!-- Top Users -->
+<div class="card border-0 p-4 mb-4">
+  <h5 class="fw-bold mb-3">
+    <i class="fa-solid fa-trophy me-2 text-warning"></i>
+    Top Users by Completions
+    <span class="text-muted fw-normal small">({{ range_start.strftime('%b %d') }} – {{ range_end.strftime('%b %d') }})</span>
+  </h5>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Rank</th><th>User</th><th>Email</th><th>XP</th><th>Level</th><th>Streak</th><th>Completions (range)</th></tr></thead>
+      <tbody>
+      {% for user, completions in top_users %}
+      <tr>
+        <td>
+          {% if loop.index <= 3 %}
+          <span style="font-size:1.2rem;">{{ ['🥇','🥈','🥉'][loop.index-1] }}</span>
+          {% else %}
+          <span class="text-muted fw-bold">#{{ loop.index }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.8rem;">{{ (user.username[0] if user.username else 'U').upper() }}</div>
+            <span class="fw-semibold small">{{ user.username }}</span>
+          </div>
+        </td>
+        <td class="text-muted small">{{ user.email }}</td>
+        <td><span class="fw-bold small" style="color:#f59e0b;">{{ user.xp or 0 }}</span></td>
+        <td class="text-muted small">{{ user.get_level_name() }}</td>
+        <td class="small">🔥 {{ user.current_streak or 0 }}d</td>
+        <td><span class="badge rounded-pill bg-primary px-2">{{ completions }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted py-4">No data for this range.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- All Users Summary -->
+<div class="card border-0 p-4">
+  <h5 class="fw-bold mb-3"><i class="fa-solid fa-file-lines me-2 text-primary"></i>All Users Summary</h5>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>User</th><th>Email</th><th>XP</th><th>Level</th><th>Habits</th><th>Streak</th><th>Joined</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for user in users %}
+      <tr>
+        <td class="fw-semibold small">{{ user.username }}</td>
+        <td class="text-muted small">{{ user.email }}</td>
+        <td class="small" style="color:#f59e0b;">{{ user.xp or 0 }} XP</td>
+        <td class="text-muted small">{{ user.get_level_name() }}</td>
+        <td class="text-muted small">{{ user.habits.filter_by(is_active=True).count() }}</td>
+        <td class="small">{{ user.current_streak or 0 }}d</td>
+        <td class="text-muted small">{{ user.created_at.strftime('%b %d, %Y') if user.created_at else '—' }}</td>
+        <td>{% if user.is_active %}<span class="badge bg-success rounded-pill px-2">Active</span>{% else %}<span class="badge bg-danger rounded-pill px-2">Suspended</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+if (typeof Chart !== 'undefined' && document.getElementById('dailyChart')) {
+  const isDark  = () => document.documentElement.getAttribute('data-theme') === 'dark';
+  const gc = () => isDark() ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)';
+  const tc = () => isDark() ? '#94a3b8' : '#64748b';
+  new Chart(document.getElementById('dailyChart'), {
+    type: 'bar',
+    data: {
+      labels:   {{ daily_labels | tojson }},
+      datasets: [{ data: {{ daily_counts | tojson }}, backgroundColor: 'rgba(99,102,241,.75)',
+                   borderRadius: 6, borderSkipped: false }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gc() }, ticks: { color: tc(), maxTicksLimit: 15 } },
+        y: { grid: { color: gc() }, ticks: { color: tc(), stepSize: 1 }, beginAtZero: true }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

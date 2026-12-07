@@ -1,0 +1,76 @@
+<nav class="topnav navbar navbar-expand navbar-dark">
+  <div class="container-fluid px-3 px-md-4">
+
+    <!-- Sidebar toggle -->
+    <button class="btn btn-link text-white sidebar-toggle me-2 p-1" id="sidebarToggle" title="Toggle sidebar">
+      <i class="fa-solid fa-bars fs-5"></i>
+    </button>
+
+    <!-- Brand -->
+    <a class="navbar-brand fw-black d-none d-md-flex align-items-center gap-2" href="{{ url_for('public.index') }}" style="letter-spacing:-0.5px;">
+      <i class="fa-solid fa-layer-group"></i>HabitHero
+    </a>
+
+    <!-- Right side -->
+    <div class="ms-auto d-flex align-items-center gap-1 gap-md-2">
+
+      <!-- XP + Level pill -->
+      <div class="badge-xp d-none d-lg-flex align-items-center gap-2">
+        <i class="fa-solid fa-bolt text-warning"></i>
+        <span class="fw-bold text-white small xp-display">{{ current_user.xp }} XP</span>
+        <span class="vr opacity-50 mx-1"></span>
+        <i class="fa-solid fa-layer-group text-warning"></i>
+        <span class="fw-bold text-white small">{{ current_user.get_level_name() }}</span>
+      </div>
+
+      <!-- Focus mode shortcut -->
+      <a href="{{ url_for('user.focus') }}" class="btn btn-link text-white p-1" title="Focus Mode">
+        <i class="fa-solid fa-stopwatch fs-5"></i>
+      </a>
+
+      <!-- Notifications -->
+      <a href="{{ url_for('user.notifications') }}" class="btn btn-link text-white position-relative p-1" title="Notifications">
+        <i class="fa-solid fa-bell fs-5"></i>
+        {% set nc = current_user.unread_notifications_count() %}
+        {% if nc > 0 %}
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                style="font-size:0.55rem;padding:3px 5px;">{{ nc }}</span>
+        {% endif %}
+      </a>
+
+      <!-- Theme toggle -->
+      <button class="btn btn-link text-white p-1" id="themeToggle" title="Toggle dark mode">
+        <i class="fa-solid fa-moon fs-5" id="themeIcon"></i>
+      </button>
+
+      <!-- Avatar dropdown -->
+      <div class="dropdown">
+        <button class="btn btn-link text-white d-flex align-items-center gap-2 p-1" data-bs-toggle="dropdown" aria-expanded="false">
+          <div class="avatar-sm" style="overflow:hidden;">
+            {% if current_user.avatar and current_user.avatar != 'default_avatar.png' %}
+              <img src="{{ url_for('static', filename='uploads/avatars/' ~ current_user.avatar) }}"
+                   alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+            {% else %}
+              {{ current_user.username[0].upper() }}
+            {% endif %}
+          </div>
+          <span class="d-none d-md-inline small fw-semibold">{{ current_user.username }}</span>
+          <i class="fa-solid fa-chevron-down" style="font-size:0.65rem;opacity:0.7;"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3" style="min-width:200px;">
+          <li class="px-3 py-2 border-bottom">
+            <p class="fw-bold mb-0 small">{{ current_user.username }}</p>
+            <p class="text-muted mb-0" style="font-size:0.72rem;">{{ current_user.email }}</p>
+          </li>
+          <li><a class="dropdown-item" href="{{ url_for('user.dashboard') }}"><i class="fa-solid fa-chart-pie me-2 text-muted"></i>Dashboard</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('user.profile') }}"><i class="fa-solid fa-user me-2 text-muted"></i>Profile</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('user.settings') }}"><i class="fa-solid fa-gear me-2 text-muted"></i>Settings</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('user.support') }}"><i class="fa-solid fa-life-ring me-2 text-muted"></i>Support</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</a></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,104 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}Privacy Policy{% endblock %}
+{% block extra_css %}
+<style>
+.page-hero{padding:140px 0 80px;background:linear-gradient(135deg,#f0f4ff,#faf0ff);}
+[data-theme="dark"] .page-hero{background:linear-gradient(135deg,#0f172a,#1a0533);}
+.policy-section h4{color:var(--primary);font-weight:700;margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--border);}
+.policy-section{margin-bottom:2.5rem;}
+.toc-link{display:block;padding:6px 0;color:var(--text-muted);text-decoration:none;font-size:0.9rem;border-left:3px solid var(--border);padding-left:12px;transition:all 0.2s;}
+.toc-link:hover{color:var(--primary);border-color:var(--primary);}
+</style>
+{% endblock %}
+{% block content %}
+<section class="page-hero text-center">
+  <div class="container">
+    <span class="hero-badge mb-3"><i class="fa-solid fa-shield-halved"></i> Legal</span>
+    <h1 class="fw-black" style="font-size:clamp(2rem,4vw,3.5rem);">Privacy <span class="gradient-text">Policy</span></h1>
+    <p class="text-muted mt-2">Last updated: January 1, 2026</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-3 d-none d-lg-block" data-animate>
+        <div class="card border-0 p-4 sticky-top" style="top:90px;border-radius:16px;">
+          <h6 class="fw-bold mb-3">Contents</h6>
+          {% for anchor, label in [('#info','Information We Collect'),('#use','How We Use It'),('#sharing','Information Sharing'),('#security','Data Security'),('#cookies','Cookies'),('#rights','Your Rights'),('#retention','Data Retention'),('#children','Children\'s Privacy'),('#changes','Policy Changes'),('#contact','Contact Us')] %}
+          <a class="toc-link" href="{{ anchor }}">{{ label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-9" data-animate>
+        <div class="card border-0 p-4 p-md-5" style="border-radius:24px;">
+          <p class="text-muted mb-4">Your privacy is important to us. This Privacy Policy explains how HabitHero ("we," "our," or "us") collects, uses, and protects your personal information when you use our platform.</p>
+
+          <div class="policy-section" id="info">
+            <h4><i class="fa-solid fa-database me-2"></i>1. Information We Collect</h4>
+            <p class="text-muted"><strong>Account Information:</strong> When you register, we collect your username, email address, and password (stored as a secure hash using Werkzeug).</p>
+            <p class="text-muted"><strong>Usage Data:</strong> We collect information about the habits you create, complete, and delete, as well as your XP, levels, streaks, and badge achievements.</p>
+            <p class="text-muted mb-0"><strong>Profile Data:</strong> Optional information you choose to add, such as a profile photo or bio.</p>
+          </div>
+
+          <div class="policy-section" id="use">
+            <h4><i class="fa-solid fa-gear me-2"></i>2. How We Use Your Information</h4>
+            <ul class="text-muted">
+              <li class="mb-2">To provide and operate the HabitHero service</li>
+              <li class="mb-2">To personalise your experience and display your progress</li>
+              <li class="mb-2">To send important service-related notifications</li>
+              <li class="mb-2">To improve the platform based on aggregate usage patterns</li>
+              <li class="mb-0">To protect against fraud and ensure platform security</li>
+            </ul>
+          </div>
+
+          <div class="policy-section" id="sharing">
+            <h4><i class="fa-solid fa-share-nodes me-2"></i>3. Information Sharing</h4>
+            <p class="text-muted">We do not sell, trade, or transfer your personal information to third parties. We may share anonymised, aggregated data for research or analytics purposes. We may disclose information if required by law.</p>
+          </div>
+
+          <div class="policy-section" id="security">
+            <h4><i class="fa-solid fa-lock me-2"></i>4. Data Security</h4>
+            <p class="text-muted">We implement industry-standard security measures including: password hashing with Werkzeug, CSRF token protection on all forms, SQL injection prevention via SQLAlchemy ORM, and HTTPS encryption in production. No system is 100% secure, and we cannot guarantee absolute security.</p>
+          </div>
+
+          <div class="policy-section" id="cookies">
+            <h4><i class="fa-solid fa-cookie-bite me-2"></i>5. Cookies</h4>
+            <p class="text-muted">HabitHero uses essential session cookies to keep you logged in and to prevent CSRF attacks. We use localStorage to save your theme preference (light/dark mode). We do not use advertising or tracking cookies.</p>
+          </div>
+
+          <div class="policy-section" id="rights">
+            <h4><i class="fa-solid fa-user-shield me-2"></i>6. Your Rights</h4>
+            <ul class="text-muted">
+              <li class="mb-2"><strong>Access:</strong> You can view all your data on your profile and dashboard at any time.</li>
+              <li class="mb-2"><strong>Correction:</strong> Update your username, email, and profile information from the Profile page.</li>
+              <li class="mb-2"><strong>Deletion:</strong> Contact us to request deletion of your account and all associated data.</li>
+              <li class="mb-0"><strong>Portability:</strong> Contact us to request an export of your data.</li>
+            </ul>
+          </div>
+
+          <div class="policy-section" id="retention">
+            <h4><i class="fa-solid fa-clock me-2"></i>7. Data Retention</h4>
+            <p class="text-muted">We retain your data for as long as your account is active. If you request account deletion, we will remove your personal data within 30 days, except where retention is required by law.</p>
+          </div>
+
+          <div class="policy-section" id="children">
+            <h4><i class="fa-solid fa-child me-2"></i>8. Children's Privacy</h4>
+            <p class="text-muted">HabitHero is not directed at children under 13 years of age. We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, please contact us immediately.</p>
+          </div>
+
+          <div class="policy-section" id="changes">
+            <h4><i class="fa-solid fa-file-pen me-2"></i>9. Policy Changes</h4>
+            <p class="text-muted">We may update this Privacy Policy from time to time. We will notify you of significant changes by posting the new policy on this page with an updated date. Continued use of HabitHero after changes constitutes acceptance.</p>
+          </div>
+
+          <div class="policy-section" id="contact">
+            <h4><i class="fa-solid fa-envelope me-2"></i>10. Contact Us</h4>
+            <p class="text-muted">For privacy-related questions or requests, contact us at: <a href="mailto:support@habithero.com" class="text-primary">support@habithero.com</a> or use the <a href="{{ url_for('public.contact') }}" class="text-primary">Contact page</a>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

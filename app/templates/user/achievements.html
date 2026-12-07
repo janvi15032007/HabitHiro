@@ -1,0 +1,93 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Achievements{% endblock %}
+{% block extra_css %}
+<style>
+.badge-card{border-radius:16px;padding:1.25rem;background:var(--surface);border:1px solid var(--border);text-align:center;transition:transform .2s;}
+.badge-card:hover{transform:translateY(-4px);}
+.badge-card.locked{opacity:.45;filter:grayscale(1);}
+.badge-icon-lg{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin:0 auto .75rem;}
+.level-row{display:flex;align-items:center;gap:1rem;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--border);margin-bottom:8px;}
+.level-progress{flex:1;height:10px;border-radius:99px;background:var(--border);overflow:hidden;}
+.level-fill{height:100%;border-radius:99px;transition:width .8s;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Achievements</h4><p class="text-muted small mb-0">{{ earned_map|length }} / {{ all_badges|length }} badges earned</p></div>
+</div>
+
+<!-- XP + Level progress -->
+<div class="card border-0 p-4 mb-4" style="background:var(--gradient-primary);color:white;">
+  <div class="row align-items-center g-3">
+    <div class="col-auto">
+      <div style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;">
+        <i class="fa-solid fa-{{ current_user.level.badge_icon if current_user.level else 'seedling' }}" style="font-size:1.8rem;"></i>
+      </div>
+    </div>
+    <div class="col">
+      <h5 class="fw-black text-white mb-1">{{ current_user.get_level_name() }}</h5>
+      <p class="mb-2 small" style="opacity:.8;">{{ current_user.xp }} XP total</p>
+      {% if current_user.level %}
+      <div style="background:rgba(255,255,255,.2);border-radius:99px;height:8px;overflow:hidden;">
+        <div style="height:100%;border-radius:99px;background:white;width:{{ [((current_user.xp - current_user.level.min_xp) / [(current_user.level.max_xp - current_user.level.min_xp), 1]|max * 100)|int, 100]|min }}%;"></div>
+      </div>
+      <p class="mt-1 mb-0 small" style="opacity:.75;">{{ current_user.xp - current_user.level.min_xp }} / {{ current_user.level.max_xp - current_user.level.min_xp }} XP to next level</p>
+      {% endif %}
+    </div>
+    <div class="col-auto d-none d-md-block text-end">
+      <p class="text-white mb-0 small" style="opacity:.8;">Challenges done</p>
+      <h3 class="fw-black text-white mb-0">{{ completed_challenges }}</h3>
+    </div>
+  </div>
+</div>
+
+<!-- Badges grid -->
+<h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:.08em;">Badges</h6>
+<div class="row g-3 mb-5">
+  {% for badge in all_badges %}
+  {% set earned = badge.id in earned_map %}
+  <div class="col-6 col-md-4 col-lg-3">
+    <div class="badge-card {% if not earned %}locked{% endif %}">
+      <div class="badge-icon-lg" style="background:{{ badge.color }}{{ '30' if earned else '15' }};">
+        <i class="fa-solid {{ badge.icon }}" style="color:{{ badge.color }};"></i>
+      </div>
+      <h6 class="fw-bold mb-1 small">{{ badge.name }}</h6>
+      <p class="text-muted mb-2" style="font-size:.72rem;">{{ badge.description }}</p>
+      {% if earned %}
+        <span class="badge bg-success rounded-pill px-2" style="font-size:.65rem;">
+          <i class="fa-solid fa-check me-1"></i>Earned {{ earned_map[badge.id].earned_at.strftime('%b %d') }}
+        </span>
+      {% else %}
+        <span class="badge rounded-pill" style="background:var(--bg);color:var(--text-muted);font-size:.65rem;border:1px solid var(--border);">
+          {{ badge.condition_type }} ≥ {{ badge.condition_value }}
+        </span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Level map -->
+<h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:.08em;">Level Roadmap</h6>
+<div class="card border-0 p-4">
+  {% for level in all_levels %}
+  {% set reached = current_user.xp >= level.min_xp %}
+  <div class="level-row">
+    <div style="width:42px;height:42px;border-radius:12px;background:{{ level.color }}{{ '30' if reached else '15' }};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <i class="fa-solid {{ level.badge_icon }}" style="color:{{ level.color }};font-size:.9rem;"></i>
+    </div>
+    <div class="flex-grow-1">
+      <div class="d-flex justify-content-between mb-1">
+        <span class="fw-semibold small">{{ level.name }}</span>
+        <span class="text-muted" style="font-size:.72rem;">{{ level.min_xp }}–{{ level.max_xp }} XP</span>
+      </div>
+      <div class="level-progress">
+        {% set pct = [([(current_user.xp - level.min_xp),0]|max / [(level.max_xp - level.min_xp),1]|max * 100)|int, 100]|min if reached else 0 %}
+        <div class="level-fill" style="width:{{ pct }}%;background:{{ level.color }};"></div>
+      </div>
+    </div>
+    {% if reached %}<i class="fa-solid fa-check-circle text-success flex-shrink-0"></i>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

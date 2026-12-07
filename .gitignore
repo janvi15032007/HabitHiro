@@ -1,0 +1,72 @@
+# =====================================================================
+# HabitHero — .gitignore
+# =====================================================================
+
+# ── Python bytecode ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+
+# ── Virtual environment ───────────────────────────────────────────────
+venv/
+env/
+.venv/
+ENV/
+
+# ── Environment variables (NEVER commit real credentials) ────────────
+.env
+
+# ── Test / coverage cache ─────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+
+# ── User-uploaded files (profile photos, etc.) ───────────────────────
+app/static/uploads/avatars/*.jpg
+app/static/uploads/avatars/*.jpeg
+app/static/uploads/avatars/*.png
+app/static/uploads/avatars/*.gif
+app/static/uploads/avatars/*.webp
+
+# ── Flask / SQLite instance files ────────────────────────────────────
+instance/
+*.sqlite
+*.sqlite3
+*.db
+
+# ── Logs ──────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── OS-generated files ────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ── IDE / editor folders ──────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Python distribution / packaging ──────────────────────────────────
+dist/
+build/
+*.egg-info/
+*.egg
+MANIFEST
+
+# ── Temporary / debug scripts ─────────────────────────────────────────
+# (created during development sessions — not part of the project)
+check_*.py
+debug_*.py
+test_manual_*.py
+verify_*.py

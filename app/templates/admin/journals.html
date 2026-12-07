@@ -1,0 +1,223 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}User Journals{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h4 class="fw-black mb-0">User Journals</h4>
+    <p class="text-muted small mb-0">Read-only view of all user journal entries</p>
+  </div>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+  {% set mood_emoji = {'happy':'😄','good':'🙂','neutral':'😐','sad':'😔','stressed':'😤'} %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon mb-3" style="background:#6366f120;">
+        <i class="fa-solid fa-book-open" style="color:#6366f1;"></i>
+      </div>
+      <h4 class="fw-black mb-0">{{ total_entries }}</h4>
+      <p class="text-muted small mb-0">Total Entries</p>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon mb-3" style="background:#10b98120;">
+        <i class="fa-solid fa-calendar-day" style="color:#10b981;"></i>
+      </div>
+      <h4 class="fw-black mb-0">{{ total_today }}</h4>
+      <p class="text-muted small mb-0">Written Today</p>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon mb-3" style="background:#a855f720;">
+        <i class="fa-solid fa-users" style="color:#a855f7;"></i>
+      </div>
+      <h4 class="fw-black mb-0">{{ entries | map(attribute='user_id') | list | unique | list | length }}</h4>
+      <p class="text-muted small mb-0">Active Writers</p>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon mb-3" style="background:#f59e0b20;">
+        <i class="fa-solid fa-face-smile" style="color:#f59e0b;"></i>
+      </div>
+      <h4 class="fw-black mb-0">
+        {% set top_mood = mood_counts.items() | sort(attribute='1', reverse=True) | first %}
+        {{ mood_emoji.get(top_mood[0], '😐') if top_mood else '—' }}
+      </h4>
+      <p class="text-muted small mb-0">Most Common Mood</p>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <div class="input-group">
+        <span class="input-group-text bg-transparent border-end-0">
+          <i class="fa-solid fa-search text-muted"></i>
+        </span>
+        <input type="text" name="q" class="form-control border-start-0"
+               placeholder="Search title, content or tags..." value="{{ q }}">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <select name="user_id" class="form-select">
+        <option value="">All Users</option>
+        {% for u in all_users %}
+        <option value="{{ u.id }}" {% if user_filter == u.id %}selected{% endif %}>
+          {{ u.username }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="mood" class="form-select">
+        <option value="">Any Mood</option>
+        {% for val, emoji in [('happy','😄 Happy'),('good','🙂 Good'),('neutral','😐 Neutral'),('sad','😔 Sad'),('stressed','😤 Stressed')] %}
+        <option value="{{ val }}" {% if mood_filter == val %}selected{% endif %}>{{ emoji }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1">
+      <button type="submit" class="btn btn-primary rounded-3 w-100">
+        <i class="fa-solid fa-search"></i>
+      </button>
+    </div>
+    {% if q or user_filter or mood_filter %}
+    <div class="col-md-2">
+      <a href="{{ url_for('admin.journals') }}" class="btn btn-outline-secondary rounded-3 w-100">
+        Clear
+      </a>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Mood distribution pills -->
+{% if mood_counts %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% for mood, cnt in mood_counts.items() | sort(attribute='1', reverse=True) %}
+  <a href="{{ url_for('admin.journals', mood=mood) }}"
+     class="badge rounded-pill px-3 py-2 text-decoration-none"
+     style="background:{% if mood=='happy' %}#10b98120;color:#10b981;{% elif mood=='good' %}#6366f120;color:#6366f1;{% elif mood=='sad' %}#f59e0b20;color:#f59e0b;{% elif mood=='stressed' %}#ef444420;color:#ef4444;{% else %}var(--bg);color:var(--text-muted);{% endif %}border:1px solid currentColor;">
+    {{ mood_emoji.get(mood,'😐') }} {{ mood|capitalize }} — {{ cnt }}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Entries table -->
+<div class="card border-0 p-0">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Title</th>
+          <th>Mood</th>
+          <th>Tags</th>
+          <th>Date</th>
+          <th>Preview</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);
+                          display:flex;align-items:center;justify-content:center;color:white;
+                          font-weight:700;font-size:.75rem;flex-shrink:0;">
+                {{ entry.user.username[0].upper() }}
+              </div>
+              <span class="fw-semibold small">{{ entry.user.username }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="fw-semibold small">
+              {{ entry.title if entry.title else '(No title)' }}
+            </span>
+          </td>
+          <td>
+            <span class="badge rounded-pill"
+              style="background:{% if entry.mood=='happy' %}#10b98120;color:#10b981;{% elif entry.mood=='good' %}#6366f120;color:#6366f1;{% elif entry.mood=='sad' %}#f59e0b20;color:#f59e0b;{% elif entry.mood=='stressed' %}#ef444420;color:#ef4444;{% else %}var(--bg);color:var(--text-muted);{% endif %}font-size:.7rem;">
+              {{ mood_emoji.get(entry.mood,'😐') }} {{ entry.mood|capitalize }}
+            </span>
+          </td>
+          <td>
+            {% if entry.tags %}
+              {% for tag in entry.tags.split(',')[:2] if tag.strip() %}
+              <span class="badge rounded-pill" style="background:var(--bg);color:var(--text-muted);border:1px solid var(--border);font-size:.65rem;">#{{ tag.strip() }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+          <td class="text-muted small">{{ entry.entry_date.strftime('%b %d, %Y') }}</td>
+          <td class="text-muted small" style="max-width:200px;">
+            {{ entry.content[:60] }}{% if entry.content|length > 60 %}…{% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('admin.view_journal', entry_id=entry.id) }}"
+                 class="btn btn-sm btn-outline-primary rounded-2" title="Read full entry">
+                <i class="fa-solid fa-eye"></i>
+              </a>
+              <form method="POST" action="{{ url_for('admin.delete_journal', entry_id=entry.id) }}"
+                    onsubmit="return confirm('Delete this journal entry?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Delete">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-5">
+            <i class="fa-solid fa-book-open" style="font-size:2rem;opacity:.2;"></i>
+            <p class="mt-2 mb-0">No journal entries found.</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+  <div class="p-3 border-top">
+    <nav>
+      <ul class="pagination pagination-sm mb-0 justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item">
+          <a class="page-link rounded-2" href="?page={{ pagination.prev_num }}&q={{ q }}&mood={{ mood_filter }}&user_id={{ user_filter or '' }}">«</a>
+        </li>
+        {% endif %}
+        {% for p in pagination.iter_pages() %}
+          {% if p %}
+          <li class="page-item {% if p == pagination.page %}active{% endif %}">
+            <a class="page-link rounded-2" href="?page={{ p }}&q={{ q }}&mood={{ mood_filter }}&user_id={{ user_filter or '' }}">{{ p }}</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item">
+          <a class="page-link rounded-2" href="?page={{ pagination.next_num }}&q={{ q }}&mood={{ mood_filter }}&user_id={{ user_filter or '' }}">»</a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

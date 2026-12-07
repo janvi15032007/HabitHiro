@@ -1,0 +1,56 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Platform Analytics</h4><p class="text-muted small mb-0">30-day overview of platform activity</p></div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for icon, color, label, value in [
+    ('fa-users','#6366f1','Total Users', total_users),
+    ('fa-check-double','#10b981','Total Habits', total_habits),
+    ('fa-calendar-check','#a855f7','Total Completions', total_completions),
+    ('fa-bolt','#f59e0b','Total XP Awarded', total_xp)
+  ] %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card fade-in-up">
+      <div class="stat-icon mb-3" style="background:{{ color }}20;"><i class="fa-solid {{ icon }}" style="color:{{ color }};"></i></div>
+      <h4 class="fw-black mb-0">{{ value }}</h4>
+      <p class="text-muted small mb-0">{{ label }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6 fade-in-up">
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-1">New User Registrations</h5>
+      <p class="text-muted small mb-4">Last 30 days</p>
+      <canvas id="regChart" height="240"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6 fade-in-up delay-2">
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-1">Habit Completions</h5>
+      <p class="text-muted small mb-4">Last 30 days</p>
+      <canvas id="compChart" height="240"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+const gc = () => isDark() ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+const tc = () => isDark() ? '#94a3b8' : '#64748b';
+const opts = (stepSize) => ({
+  responsive:true, plugins:{legend:{display:false}},
+  scales:{x:{grid:{color:gc()},ticks:{color:tc(),maxTicksLimit:8}},y:{grid:{color:gc()},ticks:{color:tc(),stepSize:stepSize||1},beginAtZero:true}}
+});
+
+new Chart(document.getElementById('regChart'),{type:'bar',data:{labels:{{ labels|tojson }},datasets:[{data:{{ reg_counts|tojson }},backgroundColor:'rgba(99,102,241,0.75)',borderRadius:6,borderSkipped:false}]},options:opts()});
+new Chart(document.getElementById('compChart'),{type:'line',data:{labels:{{ labels|tojson }},datasets:[{data:{{ comp_counts|tojson }},borderColor:'#a855f7',backgroundColor:'rgba(168,85,247,0.1)',borderWidth:2.5,pointRadius:3,fill:true,tension:0.4}]},options:opts()});
+</script>
+{% endblock %}

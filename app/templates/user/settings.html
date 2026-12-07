@@ -1,0 +1,122 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Settings</h4><p class="text-muted small mb-0">Personalise your HabitHero experience</p></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <form method="POST" action="{{ url_for('user.settings') }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <!-- Appearance -->
+      <div class="card border-0 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-palette me-2 text-primary"></i>Appearance</h5>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Theme</label>
+          <div class="d-flex gap-3">
+            {% for val, label, icon in [('light','Light','fa-sun'),('dark','Dark','fa-moon'),('auto','Auto','fa-circle-half-stroke')] %}
+            <label class="d-flex flex-column align-items-center gap-2 p-3 rounded-3 cursor-pointer flex-grow-1 theme-option" style="border:2px solid var(--border);background:var(--bg);transition:all .2s;" id="theme_{{ val }}">
+              <input type="radio" name="theme" value="{{ val }}" class="d-none theme-radio" {% if settings.theme == val %}checked{% endif %}>
+              <i class="fa-solid {{ icon }} fs-5" style="color:var(--primary);"></i>
+              <span class="fw-semibold small">{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-check form-switch mb-2">
+          {{ form.show_xp_bar(class="form-check-input") }}
+          <label class="form-check-label fw-semibold small">Show XP bar in sidebar</label>
+        </div>
+        <div class="form-check form-switch">
+          {{ form.public_profile(class="form-check-input") }}
+          <label class="form-check-label fw-semibold small">Public profile</label>
+        </div>
+      </div>
+
+      <!-- Notifications -->
+      <div class="card border-0 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-bell me-2 text-primary"></i>Notifications</h5>
+        <div class="form-check form-switch mb-2">
+          {{ form.email_notifications(class="form-check-input") }}
+          <label class="form-check-label fw-semibold small">Email notifications</label>
+        </div>
+        <div class="form-check form-switch mb-3">
+          {{ form.daily_reminder(class="form-check-input") }}
+          <label class="form-check-label fw-semibold small">Daily reminder</label>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small">Reminder time</label>
+          {{ form.reminder_time(class="form-control", type="time") }}
+        </div>
+      </div>
+
+      <!-- Focus / Pomodoro -->
+      <div class="card border-0 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-stopwatch me-2 text-primary"></i>Pomodoro Timer</h5>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Focus duration (mins)</label>
+            {{ form.pomodoro_work_mins(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Short break (mins)</label>
+            {{ form.pomodoro_break_mins(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Long break (mins)</label>
+            {{ form.pomodoro_long_break(class="form-control") }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Regional -->
+      <div class="card border-0 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="fa-solid fa-globe me-2 text-primary"></i>Regional</h5>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Timezone</label>
+            {{ form.timezone(class="form-control", placeholder="e.g. Asia/Kolkata") }}
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-gradient btn-lg rounded-pill px-5 fw-bold">
+        <i class="fa-solid fa-floppy-disk me-2"></i>Save Settings
+      </button>
+    </form>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 p-4 mb-3">
+      <h6 class="fw-bold mb-3">Current Settings</h6>
+      {% for label, val in [('Theme', settings.theme),('Reminder', settings.reminder_time),('Focus', settings.pomodoro_work_mins|string ~ ' min'),('Break', settings.pomodoro_break_mins|string ~ ' min')] %}
+      <div class="d-flex justify-content-between py-2 border-bottom">
+        <span class="text-muted small">{{ label }}</span>
+        <span class="fw-semibold small">{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card border-0 p-4" style="border-left:4px solid #6366f1 !important;">
+      <h6 class="fw-bold mb-2"><i class="fa-solid fa-circle-info text-primary me-2"></i>Tip</h6>
+      <p class="text-muted small mb-0">Changes take effect immediately. Your theme preference is also saved locally in your browser.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.theme-radio').forEach(r => {
+  function refresh() {
+    document.querySelectorAll('.theme-radio').forEach(rr => {
+      const el = document.getElementById('theme_' + rr.value);
+      if (rr.checked) { el.style.borderColor='var(--primary)'; el.style.background='rgba(99,102,241,.08)'; }
+      else            { el.style.borderColor='var(--border)';  el.style.background='var(--bg)'; }
+    });
+  }
+  r.addEventListener('change', refresh);
+  refresh();
+});
+</script>
+{% endblock %}

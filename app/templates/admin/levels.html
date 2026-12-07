@@ -1,0 +1,114 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Levels{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Level Management</h4><p class="text-muted small mb-0">{{ levels|length }} XP levels defined</p></div>
+  <button class="btn btn-gradient rounded-pill px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#addLevelModal"><i class="fa-solid fa-plus me-2"></i>Add Level</button>
+</div>
+<div class="card border-0 p-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background:var(--surface);">
+        <tr>
+          <th class="py-3 ps-4">#</th>
+          <th class="py-3">Level Name</th>
+          <th class="py-3">XP Range</th>
+          <th class="py-3">Icon</th>
+          <th class="py-3">Color</th>
+          <th class="py-3">Users at Level</th>
+          <th class="py-3">Status</th>
+          <th class="py-3 pe-4">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for level in levels %}
+      <tr>
+        <td class="ps-4"><span class="fw-black" style="color:#6366f1;">{{ loop.index }}</span></td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div style="width:32px;height:32px;border-radius:8px;background:{{ level.color }}20;display:flex;align-items:center;justify-content:center;">
+              <i class="fa-solid {{ level.badge_icon }}" style="color:{{ level.color }};font-size:0.8rem;"></i>
+            </div>
+            <span class="fw-semibold small">{{ level.name }}</span>
+          </div>
+        </td>
+        <td><span class="badge rounded-pill" style="background:#6366f120;color:#6366f1;font-size:0.75rem;">{{ level.min_xp }} – {{ level.max_xp }} XP</span></td>
+        <td class="text-muted small"><code>{{ level.badge_icon }}</code></td>
+        <td><span class="d-inline-block rounded-2" style="width:24px;height:24px;background:{{ level.color }};border:1px solid var(--border);"></span></td>
+        <td class="text-muted small">{{ level.users.count() }}</td>
+        <td>
+          {% if level.is_active %}
+          <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-semibold">
+            <i class="fa-solid fa-circle-check me-1"></i>Active
+          </span>
+          {% else %}
+          <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1 fw-semibold">
+            <i class="fa-solid fa-circle-xmark me-1"></i>Inactive
+          </span>
+          {% endif %}
+        </td>
+        <td class="pe-4">
+          <div class="d-flex gap-2">
+            <!-- Toggle active/inactive (Deactivate button) -->
+            <form method="POST" action="{{ url_for('admin.toggle_level', level_id=level.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if level.is_active %}
+              <button type="submit" class="btn btn-sm btn-outline-warning rounded-2 px-2 fw-semibold"
+                      title="Deactivate this level">
+                <i class="fa-solid fa-ban me-1"></i>Deactivate
+              </button>
+              {% else %}
+              <button type="submit" class="btn btn-sm btn-outline-success rounded-2 px-2 fw-semibold"
+                      title="Activate this level">
+                <i class="fa-solid fa-check me-1"></i>Activate
+              </button>
+              {% endif %}
+            </form>
+            <a href="{{ url_for('admin.edit_level', level_id=level.id) }}"
+               class="btn btn-sm btn-outline-primary rounded-2" title="Edit">
+              <i class="fa-solid fa-pen"></i>
+            </a>
+            <form method="POST" action="{{ url_for('admin.delete_level', level_id=level.id) }}"
+                  onsubmit="return confirm('Delete level {{ level.name }}?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted py-4">No levels defined.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Level Modal -->
+<div class="modal fade" id="addLevelModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-black">Add Level</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form method="POST" action="{{ url_for('admin.add_level') }}">
+          {{ form.hidden_tag() }}
+          <div class="mb-3"><label class="form-label fw-semibold small">Level Name</label>{{ form.name(class="form-control form-control-lg", placeholder="e.g. Expert") }}</div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="form-label fw-semibold small">Min XP</label>{{ form.min_xp(class="form-control", placeholder="0") }}</div>
+            <div class="col-6"><label class="form-label fw-semibold small">Max XP</label>{{ form.max_xp(class="form-control", placeholder="999") }}</div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="form-label fw-semibold small">Icon Class</label>{{ form.badge_icon(class="form-control", placeholder="fa-star") }}</div>
+            <div class="col-6"><label class="form-label fw-semibold small">Color</label>{{ form.color(class="form-control", type="color") }}</div>
+          </div>
+          <div class="form-check form-switch mb-4">
+            {{ form.is_active(class="form-check-input", id="addLevelActive", checked=True) }}
+            <label class="form-check-label fw-semibold small" for="addLevelActive">Active (used in XP progression)</label>
+          </div>
+          <button type="submit" class="btn btn-gradient rounded-pill w-100 fw-bold">Add Level</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

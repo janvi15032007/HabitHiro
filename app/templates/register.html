@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center fade-in-up" style="min-height: calc(100vh - 150px); animation-delay: 0.1s;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div class="d-inline-block rounded-circle p-3 mb-3" style="background: var(--success-gradient);">
+                        <i class="fa-solid fa-rocket text-white" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <h3 class="fw-bold text-dark mb-1">Create an Account</h3>
+                    <p class="text-muted">Start leveling up your life today!</p>
+                </div>
+                
+                <form action="{{ url_for('auth.register') }}" method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-4">
+                        <label for="username" class="form-label fw-semibold text-muted small text-uppercase">Choose Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="fa-solid fa-user text-muted"></i></span>
+                            <input type="text" class="form-control form-control-lg bg-light border-0" id="username" name="username" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="email" class="form-label fw-semibold text-muted small text-uppercase">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="fa-solid fa-envelope text-muted"></i></span>
+                            <input type="email" class="form-control form-control-lg bg-light border-0" id="email" name="email" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="password" class="form-label fw-semibold text-muted small text-uppercase">Create Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="fa-solid fa-lock text-muted"></i></span>
+                            <input type="password" class="form-control form-control-lg bg-light border-0" id="password" name="password" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="confirm_password" class="form-label fw-semibold text-muted small text-uppercase">Confirm Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="fa-solid fa-lock text-muted"></i></span>
+                            <input type="password" class="form-control form-control-lg bg-light border-0" id="confirm_password" name="confirm_password" required>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mb-4">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm" style="background: var(--success-gradient);">Sign Up <i class="fa-solid fa-arrow-right ms-2"></i></button>
+                    </div>
+                </form>
+                
+                <div class="text-center">
+                    <p class="text-muted mb-0">Already have an account? <a href="{{ url_for('auth.login') }}" class="text-decoration-none fw-bold text-success">Log in here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

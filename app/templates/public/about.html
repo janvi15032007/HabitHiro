@@ -1,0 +1,200 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}About{% endblock %}
+{% block extra_css %}
+<style>
+.page-hero { padding: 140px 0 80px; background: linear-gradient(135deg,#f0f4ff,#faf0ff); }
+[data-theme="dark"] .page-hero { background: linear-gradient(135deg,#0f172a,#1a0533); }
+.timeline-item { position: relative; padding-left: 3rem; border-left: 2px solid var(--border); padding-bottom: 2rem; }
+.timeline-item:last-child { border-left-color: transparent; }
+.timeline-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--gradient-primary); position: absolute; left: -9px; top: 4px; }
+.tech-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 16px; font-size: 0.85rem; font-weight: 600; margin: 4px; transition: transform 0.2s; }
+.tech-badge:hover { transform: translateY(-3px); }
+.team-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; text-align: center; transition: transform 0.3s; }
+.team-card:hover { transform: translateY(-8px); }
+.team-avatar { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; color: white; margin: 0 auto 1rem; }
+.objective-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; border-left: 4px solid; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container text-center">
+    <span class="hero-badge mb-3"><i class="fa-solid fa-circle-info"></i> About HabitHero</span>
+    <h1 class="fw-black" style="font-size:clamp(2.5rem,5vw,4rem);">Building the Future of<br><span class="gradient-text">Habit Formation</span></h1>
+    <p class="lead text-muted mt-3 mx-auto" style="max-width:600px;">HabitHero is an MCA Final Year Project that combines psychology, gamification, and modern web technology to help people build lasting habits.</p>
+  </div>
+</section>
+
+<!-- Project Overview -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-6" data-animate>
+        <span class="hero-badge mb-3"><i class="fa-solid fa-book-open"></i> Project Overview</span>
+        <h2 class="fw-black fs-1 mb-4">What is <span class="gradient-text">HabitHero?</span></h2>
+        <p class="text-muted mb-3">HabitHero is a full-stack web application built as an MCA Final Year Project. It is a smart habit tracking platform that uses gamification elements — XP points, levels, streaks, and badges — to make building habits engaging and sustainable.</p>
+        <p class="text-muted mb-4">The project demonstrates mastery of modern web development technologies including Python Flask, SQLAlchemy ORM, MySQL, Bootstrap 5, and JavaScript.</p>
+        <div class="row g-3">
+          {% for icon, color, label, val in [('fa-calendar','#6366f1','Year','2026'),('fa-graduation-cap','#a855f7','Type','MCA Project'),('fa-code','#10b981','Stack','Full Stack'),('fa-users','#f59e0b','Users','10,000+')] %}
+          <div class="col-6">
+            <div style="background:var(--bg);border-radius:12px;padding:1rem;" class="d-flex align-items-center gap-3">
+              <i class="fa-solid {{ icon }}" style="color:{{ color }};font-size:1.3rem;"></i>
+              <div><p class="text-muted mb-0" style="font-size:0.7rem;text-transform:uppercase;font-weight:700;">{{ label }}</p><p class="fw-bold mb-0">{{ val }}</p></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-6" data-animate>
+        <div style="background:linear-gradient(135deg,#6366f1,#a855f7);border-radius:28px;padding:3rem;color:white;">
+          <h4 class="fw-bold mb-4"><i class="fa-solid fa-bullseye me-2"></i>Project Objectives</h4>
+          {% for obj in ['Build a production-quality full-stack web application','Apply gamification to increase user engagement and habit retention','Demonstrate Flask Blueprint architecture and SQLAlchemy ORM','Design a professional SaaS-grade UI with dark mode support','Implement role-based access control (user & admin)','Create comprehensive analytics and reporting features'] %}
+          <div class="d-flex gap-2 mb-3"><i class="fa-solid fa-check-circle mt-1 flex-shrink-0"></i><p class="mb-0 small">{{ obj }}</p></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Mission & Vision -->
+<section class="py-5" style="background:var(--surface);">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-6" data-animate>
+        <div class="card border-0 p-4 h-100" style="border-left:4px solid #6366f1 !important;border-radius:20px;">
+          <div class="mb-3" style="width:56px;height:56px;border-radius:16px;background:#6366f120;display:flex;align-items:center;justify-content:center;">
+            <i class="fa-solid fa-rocket" style="color:#6366f1;font-size:1.5rem;"></i>
+          </div>
+          <h3 class="fw-black mb-3 gradient-text">Our Mission</h3>
+          <p class="text-muted">To empower individuals to build lasting positive habits by making the process engaging, measurable, and rewarding through technology and gamification. We believe that every person has the ability to transform their life, one habit at a time.</p>
+        </div>
+      </div>
+      <div class="col-md-6" data-animate>
+        <div class="card border-0 p-4 h-100" style="border-left:4px solid #a855f7 !important;border-radius:20px;">
+          <div class="mb-3" style="width:56px;height:56px;border-radius:16px;background:#a855f720;display:flex;align-items:center;justify-content:center;">
+            <i class="fa-solid fa-eye" style="color:#a855f7;font-size:1.5rem;"></i>
+          </div>
+          <h3 class="fw-black mb-3 gradient-text">Our Vision</h3>
+          <p class="text-muted">To become the go-to platform for personal growth and habit formation, helping millions of people worldwide achieve their goals through consistent daily actions. We envision a world where everyone has access to powerful tools for self-improvement.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Technology Stack -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-code"></i> Technology Stack</span>
+      <h2 class="fw-black fs-1 mb-3">Built With <span class="gradient-text">Modern Tech</span></h2>
+    </div>
+    <div class="row g-4">
+      {% for category, items, color in [
+        ('Backend', [('fa-python','Python 3.x'),('fa-flask','Flask Framework'),('fa-database','SQLAlchemy ORM'),('fa-server','MySQL Database')], '#6366f1'),
+        ('Frontend', [('fa-html5','HTML5'),('fa-css3-alt','CSS3'),('fa-bootstrap','Bootstrap 5'),('fa-js','JavaScript ES6')], '#a855f7'),
+        ('Libraries & Tools', [('fa-chart-line','Chart.js'),('fa-font-awesome','Font Awesome'),('fa-lock','Flask-WTF'),('fa-user-shield','Flask-Login')], '#10b981')
+      ] %}
+      <div class="col-md-4" data-animate>
+        <div class="card border-0 p-4 h-100" style="border-radius:20px;border-top:3px solid {{ color }} !important;">
+          <h5 class="fw-bold mb-4" style="color:{{ color }};">{{ category }}</h5>
+          <div class="d-flex flex-wrap gap-2">
+            {% for icon, name in items %}
+            <span class="tech-badge"><i class="fa-brands {{ icon }}" style="color:{{ color }};"></i> {{ name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Development Process -->
+<section class="py-5" style="background:var(--surface);">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-5" data-animate>
+        <span class="hero-badge mb-3"><i class="fa-solid fa-timeline"></i> Development Timeline</span>
+        <h2 class="fw-black fs-1 mb-4">How We <span class="gradient-text">Built It</span></h2>
+        <p class="text-muted">The project followed an agile development process, with each phase delivering working, tested features. Total development time: 6 months.</p>
+      </div>
+      <div class="col-lg-7" data-animate>
+        {% for month, title, desc, color in [
+          ('Jan 2026','Planning & Design','Requirements gathering, database schema design, UI wireframing and technology selection.','#6366f1'),
+          ('Feb 2026','Database & Models','SQLAlchemy models, Flask app factory, blueprint architecture, and seed data.','#a855f7'),
+          ('Mar 2026','Public Website','8 fully designed public pages with responsive layout, animations, and dark mode.','#10b981'),
+          ('Apr 2026','Authentication','Login, registration, password reset, Flask-Login integration and security.','#f59e0b'),
+          ('May 2026','User Dashboard','Full habit CRUD, gamification engine, analytics, calendar, and profile.','#ef4444'),
+          ('Jun 2026','Admin Panel','Complete admin panel, reports, settings, and final polishing.','#0ea5e9')
+        ] %}
+        <div class="timeline-item">
+          <div class="timeline-dot" style="background:{{ color }};"></div>
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <h6 class="fw-bold mb-0">{{ title }}</h6>
+            <span class="badge rounded-pill" style="background:{{ color }}20;color:{{ color }};font-size:0.7rem;">{{ month }}</span>
+          </div>
+          <p class="text-muted small mb-0">{{ desc }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Team Section -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-people-group"></i> The Team</span>
+      <h2 class="fw-black fs-1 mb-3">Meet the <span class="gradient-text">Team</span></h2>
+    </div>
+    <div class="row justify-content-center g-4">
+      {% for name, role, skills, color in [
+        ('Khushi Narsidani','Full Stack Developer • MCA Final Year','Flask · SQLAlchemy · Bootstrap · JavaScript · MySQL','#6366f1'),
+        ('Janvi Rathod',    'Full Stack Developer • MCA Final Year','Flask · SQLAlchemy · Bootstrap · JavaScript · MySQL','#a855f7'),
+        ('Pankaj Yadav',    'Project Guide & Faculty Mentor',       'System Architecture · Database Design · Quality Assurance','#10b981')
+      ] %}
+      <div class="col-md-4" data-animate>
+        <div class="team-card">
+          <div class="team-avatar" style="background:linear-gradient(135deg,{{ color }},{{ color }}99);">{{ name[0] }}</div>
+          <h5 class="fw-bold mb-1">{{ name }}</h5>
+          <p class="text-muted small mb-2">{{ role }}</p>
+          <p class="text-muted" style="font-size:0.8rem;">{{ skills }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Future Scope -->
+<section class="py-5" style="background:var(--surface);">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-wand-magic-sparkles"></i> Future Scope</span>
+      <h2 class="fw-black fs-1 mb-3">What's <span class="gradient-text">Coming Next</span></h2>
+    </div>
+    <div class="row g-4">
+      {% for icon, color, title, desc in [
+        ('fa-mobile-screen','#6366f1','Mobile App','Native iOS and Android apps with push notification reminders.'),
+        ('fa-users','#a855f7','Social Features','Friend system, habit challenges, and leaderboards.'),
+        ('fa-robot','#10b981','AI Coach','Personalized habit suggestions powered by machine learning.'),
+        ('fa-bell','#f59e0b','Smart Reminders','Intelligent reminders based on your schedule and past behaviour.'),
+        ('fa-chart-bar','#ef4444','Advanced Analytics','Deeper insights with predictive analytics and habit correlations.'),
+        ('fa-globe','#0ea5e9','Multiple Languages','Full internationalization support for global users.')
+      ] %}
+      <div class="col-sm-6 col-lg-4" data-animate>
+        <div class="d-flex gap-3 p-3 rounded-3" style="background:var(--bg);">
+          <div style="width:44px;height:44px;border-radius:12px;background:{{ color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+          </div>
+          <div><h6 class="fw-bold mb-1">{{ title }}</h6><p class="text-muted small mb-0">{{ desc }}</p></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

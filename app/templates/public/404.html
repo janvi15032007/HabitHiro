@@ -1,0 +1,59 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}404 — Page Not Found{% endblock %}
+{% block extra_css %}
+<style>
+.error-page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding-top:80px;background:linear-gradient(135deg,#f0f4ff,#faf0ff);}
+[data-theme="dark"] .error-page{background:linear-gradient(135deg,#0f172a,#1a0533);}
+.error-code{font-size:clamp(6rem,20vw,12rem);font-weight:900;line-height:1;background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.orbit{position:relative;width:220px;height:220px;margin:0 auto;}
+.orbit-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:80px;height:80px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;}
+.orbit-ring{position:absolute;top:50%;left:50%;border:2px dashed rgba(99,102,241,0.25);border-radius:50%;transform:translate(-50%,-50%);}
+.orbit-dot{position:absolute;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;}
+@keyframes spin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes spinReverse{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="error-page">
+  <div class="container text-center">
+    <!-- Illustration -->
+    <div class="orbit mb-4">
+      <div class="orbit-ring" style="width:180px;height:180px;animation:spin 8s linear infinite;"></div>
+      <div class="orbit-ring" style="width:130px;height:130px;animation:spinReverse 5s linear infinite;"></div>
+      <div class="orbit-center">
+        <i class="fa-solid fa-map-location-dot text-white" style="font-size:2rem;"></i>
+      </div>
+      {% for top, left, icon, color in [('0%','50%','fa-question','#6366f1'),('50%','100%','fa-x','#ef4444'),('100%','50%','fa-exclamation','#f59e0b'),('50%','0%','fa-magnifying-glass','#a855f7')] %}
+      <div class="orbit-dot" style="top:{{ top }};left:{{ left }};background:{{ color }}20;border:2px solid {{ color }};transform:translate(-50%,-50%);">
+        <i class="fa-solid {{ icon }}" style="color:{{ color }};font-size:0.6rem;"></i>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="error-code">404</div>
+    <h2 class="fw-black mt-2 mb-3">Oops! Page Not Found</h2>
+    <p class="text-muted lead mb-5 mx-auto" style="max-width:480px;">The page you are looking for has gone on a habit-building adventure and could not be found. It might have been moved, deleted, or never existed.</p>
+
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="{{ url_for('public.index') }}" class="btn btn-gradient btn-lg rounded-pill px-5 py-3 fw-bold">
+        <i class="fa-solid fa-house me-2"></i>Back to Home
+      </a>
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('user.dashboard') }}" class="btn btn-outline-primary btn-lg rounded-pill px-5 py-3 fw-semibold">
+        <i class="fa-solid fa-chart-pie me-2"></i>Dashboard
+      </a>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-lg rounded-pill px-5 py-3 fw-semibold">
+        <i class="fa-solid fa-right-to-bracket me-2"></i>Log In
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="mt-5 d-flex gap-4 justify-content-center flex-wrap">
+      <a href="{{ url_for('public.features') }}" class="text-muted text-decoration-none small"><i class="fa-solid fa-star me-1"></i>Features</a>
+      <a href="{{ url_for('public.faq') }}" class="text-muted text-decoration-none small"><i class="fa-solid fa-question me-1"></i>FAQ</a>
+      <a href="{{ url_for('public.contact') }}" class="text-muted text-decoration-none small"><i class="fa-solid fa-envelope me-1"></i>Contact</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

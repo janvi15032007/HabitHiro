@@ -1,0 +1,596 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Habit Garden 🌱{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Habit Garden Styles ────────────────────────────────────────── */
+.garden-header {
+  background: linear-gradient(135deg, #064e3b 0%, #047857 50%, #10b981 100%);
+  border-radius: 20px;
+  padding: 2.2rem;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(6, 78, 59, 0.25);
+}
+.garden-header::after {
+  content: '';
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+.garden-header::before {
+  content: '🌱';
+  position: absolute;
+  bottom: -20px;
+  right: 40px;
+  font-size: 8rem;
+  opacity: 0.12;
+  user-select: none;
+  pointer-events: none;
+}
+
+.garden-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.garden-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem 1.4rem;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+.garden-stat-card:hover {
+  transform: translateY(-3px);
+  border-color: #10b981;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.12);
+}
+
+/* Plant Card */
+.plant-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 1.5rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  height: 100%;
+}
+.plant-card:hover {
+  transform: translateY(-5px);
+  border-color: #10b981;
+  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.15);
+}
+
+.plant-display-box {
+  background: radial-gradient(circle at center bottom, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.02) 70%, transparent 100%);
+  border-radius: 16px;
+  padding: 1.5rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 190px;
+  position: relative;
+  border: 1px dashed var(--border);
+  margin-bottom: 1.2rem;
+}
+
+/* Floating animation */
+.plant-svg-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 140px;
+  width: 140px;
+  animation: plantSway 4s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes plantSway {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-1.5deg); }
+  75% { transform: rotate(1.5deg); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.mature-glow {
+  box-shadow: 0 0 25px rgba(245, 158, 11, 0.25);
+  border-color: #f59e0b !important;
+}
+
+.sparkle-icon {
+  position: absolute;
+  color: #f59e0b;
+  font-size: 0.85rem;
+  animation: sparkle 2.2s infinite ease-in-out;
+}
+
+/* Filter pills */
+.garden-filter-btn {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.garden-filter-btn.active, .garden-filter-btn:hover {
+  background: #10b981;
+  color: white;
+  border-color: #10b981;
+}
+
+/* Growth milestone banner */
+.milestone-highlight {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%);
+  border: 1.5px dashed rgba(16, 185, 129, 0.35);
+  border-radius: 16px;
+  padding: 1.2rem 1.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+
+<!-- Garden Hero Header -->
+<div class="garden-header mb-4 fade-in-up">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="garden-tier-badge">
+          <i class="fa-solid {{ garden.tier_icon }} me-1 text-warning"></i>
+          {{ garden.tier_name }}
+        </span>
+        <span class="badge rounded-pill small" style="background:rgba(255,255,255,.18);color:#fff;opacity:.9;">
+          {{ current_user.username }}'s Personal Sanctuary
+        </span>
+      </div>
+      <h2 class="fw-black text-white mb-2">🌱 The Habit Garden</h2>
+      <p class="mb-3 text-white-50" style="max-width: 620px;">
+        Every time you complete a habit, you nurture your garden with sunshine and water.
+        Watch your habits evolve from modest seeds into flourishing, lifelong botanical wonders!
+      </p>
+
+      <!-- Overall Garden Progress Bar -->
+      <div style="max-width: 500px;">
+        <div class="d-flex justify-content-between text-white small mb-1">
+          <span>Sanctuary Growth Level</span>
+          <span class="fw-bold">{{ garden.total_completions }} / {{ garden.next_tier_target }} Nurtures</span>
+        </div>
+        <div class="progress" style="height: 10px; background: rgba(255,255,255,0.2); border-radius: 10px;">
+          <div class="progress-bar bg-warning progress-bar-striped progress-bar-animated"
+               role="progressbar"
+               style="width: {{ garden.tier_progress }}%;"
+               aria-valuenow="{{ garden.tier_progress }}"
+               aria-valuemin="0"
+               aria-valuemax="100"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick stats badge in header -->
+    <div class="col-lg-4 d-none d-lg-block text-end">
+      <div class="d-inline-flex flex-column align-items-center p-3 rounded-4" style="background: rgba(0,0,0,0.18); backdrop-filter: blur(10px); min-width: 170px;">
+        <i class="fa-solid fa-tree text-warning fs-1 mb-2"></i>
+        <h3 class="fw-black text-white mb-0">{{ garden.mature_plants }}</h3>
+        <span class="text-white-50 small">Mature Blossoms (21+ Days)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Key Garden Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3 fade-in-up delay-1">
+    <div class="garden-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Total Plants</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#10b98115;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-seedling text-success"></i>
+        </div>
+      </div>
+      <h3 class="fw-black mb-0">{{ garden.total_plants }}</h3>
+      <p class="text-muted small mb-0 mt-1">Cultivated habits</p>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3 fade-in-up delay-2">
+    <div class="garden-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Total Watered</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#0ea5e915;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-faucet-drip text-info"></i>
+        </div>
+      </div>
+      <h3 class="fw-black mb-0">{{ garden.total_completions }}</h3>
+      <p class="text-muted small mb-0 mt-1">Completions recorded</p>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3 fade-in-up delay-3">
+    <div class="garden-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Mature Flora</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#f59e0b15;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-crown text-warning"></i>
+        </div>
+      </div>
+      <h3 class="fw-black mb-0">{{ garden.mature_plants }}</h3>
+      <p class="text-muted small mb-0 mt-1">Reformed into 21+ day habits</p>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3 fade-in-up delay-4">
+    <div class="garden-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Growth Health</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#a855f715;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-heart-pulse text-purple" style="color:#a855f7;"></i>
+        </div>
+      </div>
+      {% set thriving_cnt = garden.plants|selectattr('health_status', 'equalto', 'thriving')|list|length %}
+      <h3 class="fw-black mb-0">{{ thriving_cnt }} / {{ garden.total_plants }}</h3>
+      <p class="text-muted small mb-0 mt-1">Thriving in past 24h</p>
+    </div>
+  </div>
+</div>
+
+<!-- Next Growth Milestone Highlight -->
+{% if garden.next_milestone_plant %}
+<div class="milestone-highlight mb-4 fade-in-up">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:50px;height:50px;border-radius:14px;background:#10b98125;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;">
+        🌱
+      </div>
+      <div>
+        <span class="badge rounded-pill bg-success-subtle text-success small mb-1 fw-bold">Next Botanical Milestone</span>
+        <h6 class="fw-bold mb-0">
+          '{{ garden.next_milestone_plant.habit.title }}' needs only
+          <span class="text-success fw-black">{{ garden.completions_needed_for_plant }}</span> more completion(s)
+          to evolve into a <span class="gradient-text fw-bold">{{ garden.next_milestone_plant.stage_name }} + 1</span>!
+        </h6>
+      </div>
+    </div>
+    <form action="{{ url_for('user.garden_water', plant_id=garden.next_milestone_plant.id) }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-gradient rounded-pill px-3 py-2 fw-semibold">
+        <i class="fa-solid fa-droplet me-1"></i> Water Now
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Stage Filter Nav -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div class="d-flex flex-wrap gap-2" id="gardenFilters">
+    <button class="garden-filter-btn active" data-filter="all">All ({{ garden.total_plants }})</button>
+    <button class="garden-filter-btn" data-filter="stage-1">🌱 Seeds ({{ garden.stage_breakdown.seed }})</button>
+    <button class="garden-filter-btn" data-filter="stage-2">🌿 Sprouts ({{ garden.stage_breakdown.sprout }})</button>
+    <button class="garden-filter-btn" data-filter="stage-3">🪴 Growing ({{ garden.stage_breakdown.growing }})</button>
+    <button class="garden-filter-btn" data-filter="stage-4">🌺 Flowering ({{ garden.stage_breakdown.flowering }})</button>
+    <button class="garden-filter-btn" data-filter="stage-5">🌳 Mature ({{ garden.stage_breakdown.mature }})</button>
+  </div>
+  <a href="{{ url_for('user.add_habit') }}" class="btn btn-outline-success btn-sm rounded-pill px-3">
+    <i class="fa-solid fa-plus me-1"></i> Plant New Habit
+  </a>
+</div>
+
+<!-- Garden Grid -->
+{% if garden.plants %}
+<div class="row g-4" id="gardenGrid">
+  {% for plant in garden.plants %}
+  <div class="col-12 col-md-6 col-lg-4 plant-item stage-{{ plant.stage }}">
+    <div class="plant-card {% if plant.stage == 5 %}mature-glow{% endif %}">
+
+      <!-- Header: Habit & Species info -->
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div class="flex-grow-1 me-2 min-width-0">
+          <h6 class="fw-bold mb-1 text-truncate" title="{{ plant.habit.title }}">{{ plant.habit.title }}</h6>
+          <div class="d-flex align-items-center gap-1">
+            <span class="badge rounded-pill" style="background:rgba(16,185,129,0.12);color:#10b981;font-size:0.68rem;">
+              {{ plant.species }}
+            </span>
+            {% if plant.habit.category %}
+            <span class="badge rounded-pill" style="background:{{ plant.habit.category.color }}18;color:{{ plant.habit.category.color }};font-size:0.68rem;">
+              {{ plant.habit.category.name }}
+            </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Stage badge -->
+        <span class="badge rounded-pill {% if plant.stage == 5 %}bg-warning text-dark{% elif plant.stage == 4 %}bg-purple text-white" style="background:#a855f7;{% elif plant.stage == 3 %}bg-success{% elif plant.stage == 2 %}bg-info text-white{% else %}bg-secondary text-white{% endif %} py-1 px-2" style="font-size:0.7rem;">
+          {{ plant.stage_name }}
+        </span>
+      </div>
+
+      <!-- Plant Illustration Box -->
+      <div class="plant-display-box">
+        {% if plant.stage == 5 %}
+          <i class="fa-solid fa-sparkles sparkle-icon" style="top:15px;left:25px;"></i>
+          <i class="fa-solid fa-star sparkle-icon" style="top:25px;right:30px;animation-delay:0.7s;"></i>
+        {% endif %}
+
+        <div class="plant-svg-wrap">
+          {% if plant.stage == 1 %}
+          <!-- STAGE 1: SEED -->
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <!-- Pot -->
+            <path d="M25,68 L75,68 L68,92 L32,92 Z" fill="#b45309" stroke="#92400e" stroke-width="2"/>
+            <rect x="22" y="62" width="56" height="8" rx="2" fill="#d97706" stroke="#92400e" stroke-width="1.5"/>
+            <!-- Soil -->
+            <ellipse cx="50" cy="64" rx="24" ry="4" fill="#78350f"/>
+            <!-- Tiny seedling -->
+            <circle cx="50" cy="58" r="4.5" fill="#ca8a04"/>
+            <path d="M50,56 Q52,50 56,48 Q52,48 50,54" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+            <path d="M49,55 Q46,51 44,50 Q46,53 49,55" fill="#4ade80" stroke="#15803d" stroke-width="0.8"/>
+          </svg>
+
+          {% elif plant.stage == 2 %}
+          <!-- STAGE 2: SPROUT -->
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <!-- Pot -->
+            <path d="M25,68 L75,68 L68,92 L32,92 Z" fill="#b45309" stroke="#92400e" stroke-width="2"/>
+            <rect x="22" y="62" width="56" height="8" rx="2" fill="#d97706" stroke="#92400e" stroke-width="1.5"/>
+            <ellipse cx="50" cy="64" rx="24" ry="4" fill="#78350f"/>
+            <!-- Sprout stem -->
+            <path d="M50,64 Q49,46 50,38" stroke="#15803d" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <!-- Left leaf -->
+            <path d="M50,44 C42,42 36,46 36,50 C42,50 48,46 50,44 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+            <!-- Right leaf -->
+            <path d="M50,38 C58,34 66,37 66,42 C60,43 53,40 50,38 Z" fill="#4ade80" stroke="#15803d" stroke-width="1"/>
+            <!-- Dewdrop -->
+            <circle cx="62" cy="38" r="1.5" fill="#38bdf8"/>
+          </svg>
+
+          {% elif plant.stage == 3 %}
+          <!-- STAGE 3: GROWING PLANT -->
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <!-- Pot -->
+            <path d="M25,70 L75,70 L68,94 L32,94 Z" fill="#b45309" stroke="#92400e" stroke-width="2"/>
+            <rect x="22" y="64" width="56" height="8" rx="2" fill="#d97706" stroke="#92400e" stroke-width="1.5"/>
+            <ellipse cx="50" cy="66" rx="24" ry="4" fill="#78350f"/>
+            <!-- Main stem -->
+            <path d="M50,66 Q48,44 50,22" stroke="#15803d" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <!-- Lower leaves -->
+            <path d="M49,52 C36,50 30,56 30,62 C40,62 47,56 49,52 Z" fill="#16a34a" stroke="#15803d" stroke-width="1"/>
+            <path d="M51,46 C64,44 70,50 70,56 C60,56 53,50 51,46 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+            <!-- Mid leaves -->
+            <path d="M49,36 C38,32 32,38 34,44 C42,42 47,38 49,36 Z" fill="#4ade80" stroke="#15803d" stroke-width="1"/>
+            <path d="M51,30 C62,26 68,32 66,38 C58,36 53,32 51,30 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+            <!-- Top bud/spire -->
+            <path d="M50,22 C46,16 54,16 50,22 Z" fill="#86efac" stroke="#15803d" stroke-width="1"/>
+          </svg>
+
+          {% elif plant.stage == 4 %}
+          <!-- STAGE 4: FLOWERING PLANT -->
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <!-- Ceramic Glazed Pot -->
+            <path d="M26,70 L74,70 L68,94 L32,94 Z" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>
+            <rect x="23" y="64" width="54" height="8" rx="2" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/>
+            <ellipse cx="50" cy="66" rx="23" ry="4" fill="#78350f"/>
+            <!-- Stem -->
+            <path d="M50,66 Q47,42 50,24" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <!-- Bushy lush foliage -->
+            <path d="M48,54 C34,50 26,58 28,66 C38,64 46,58 48,54 Z" fill="#16a34a" stroke="#15803d" stroke-width="1"/>
+            <path d="M52,48 C66,44 74,52 72,60 C62,58 54,52 52,48 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+            <path d="M49,38 C36,32 30,40 32,46 C42,44 47,39 49,38 Z" fill="#4ade80" stroke="#15803d" stroke-width="1"/>
+            <path d="M51,32 C64,28 70,36 68,42 C58,40 53,34 51,32 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+            <!-- Blooming Vibrant Flower Petals -->
+            <circle cx="50" cy="18" r="5" fill="#f59e0b"/>
+            <circle cx="50" cy="10" r="4.5" fill="#ec4899"/>
+            <circle cx="58" cy="18" r="4.5" fill="#ec4899"/>
+            <circle cx="50" cy="26" r="4.5" fill="#ec4899"/>
+            <circle cx="42" cy="18" r="4.5" fill="#ec4899"/>
+            <circle cx="56" cy="12" r="4" fill="#f43f5e"/>
+            <circle cx="44" cy="12" r="4" fill="#f43f5e"/>
+            <circle cx="56" cy="24" r="4" fill="#f43f5e"/>
+            <circle cx="44" cy="24" r="4" fill="#f43f5e"/>
+            <circle cx="50" cy="18" r="3.5" fill="#fef08a"/>
+          </svg>
+
+          {% else %}
+          <!-- STAGE 5: MATURE PLANT (21+ DAYS) -->
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <!-- Golden Royal Pot -->
+            <path d="M24,70 L76,70 L70,95 L30,95 Z" fill="#d97706" stroke="#b45309" stroke-width="2"/>
+            <rect x="21" y="64" width="58" height="8" rx="2" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+            <ellipse cx="50" cy="66" rx="25" ry="4" fill="#451a03"/>
+            <!-- Sturdy Trunk -->
+            <path d="M50,66 C47,52 46,38 50,18" stroke="#78350f" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <!-- Majestic Lush Canopy -->
+            <circle cx="36" cy="36" r="16" fill="#15803d" opacity="0.95"/>
+            <circle cx="64" cy="36" r="16" fill="#15803d" opacity="0.95"/>
+            <circle cx="50" cy="26" r="18" fill="#16a34a" opacity="0.98"/>
+            <circle cx="38" cy="24" r="14" fill="#22c55e"/>
+            <circle cx="62" cy="24" r="14" fill="#22c55e"/>
+            <circle cx="50" cy="15" r="13" fill="#4ade80"/>
+            <!-- Golden Fruit / Blooming Gems -->
+            <circle cx="42" cy="22" r="3.5" fill="#f59e0b"/>
+            <circle cx="58" cy="24" r="3.5" fill="#f59e0b"/>
+            <circle cx="50" cy="32" r="3.5" fill="#ec4899"/>
+            <circle cx="34" cy="36" r="3" fill="#f59e0b"/>
+            <circle cx="66" cy="34" r="3" fill="#ec4899"/>
+            <circle cx="50" cy="12" r="3" fill="#fbbf24"/>
+            <!-- Aura Crown -->
+            <polygon points="46,3 50,0 54,3 53,6 47,6" fill="#fbbf24"/>
+          </svg>
+          {% endif %}
+        </div>
+
+        <!-- Health Pill -->
+        <div class="mt-2 text-center">
+          {% if plant.health_status == 'thriving' %}
+            <span class="badge rounded-pill bg-success-subtle text-success small">
+              <i class="fa-solid fa-sparkles me-1"></i>Thriving
+            </span>
+          {% elif plant.health_status == 'healthy' %}
+            <span class="badge rounded-pill bg-info-subtle text-info small">
+              <i class="fa-solid fa-leaf me-1"></i>Healthy
+            </span>
+          {% else %}
+            <span class="badge rounded-pill bg-warning-subtle text-warning small">
+              <i class="fa-solid fa-droplet-slash me-1"></i>Needs Water
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Growth Progress Bar -->
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small text-muted mb-1">
+          <span>Stage {{ plant.stage }}: {{ plant.stage_name }}</span>
+          <span class="fw-bold" style="color:var(--text);">{{ plant.growth_points }} completions</span>
+        </div>
+        <div class="progress" style="height: 7px; border-radius: 6px;">
+          <div class="progress-bar {% if plant.stage == 5 %}bg-warning{% else %}bg-success{% endif %}"
+               role="progressbar"
+               style="width: {{ plant.progress_to_next_stage }}%;"
+               aria-valuenow="{{ plant.progress_to_next_stage }}"
+               aria-valuemin="0"
+               aria-valuemax="100"></div>
+        </div>
+
+        <p class="small text-muted mt-1 mb-0" style="font-size:0.75rem;">
+          {% if plant.stage == 5 %}
+            <span class="text-warning fw-semibold"><i class="fa-solid fa-crown me-1"></i>Mastery achieved! (21+ days completed)</span>
+          {% else %}
+            <i class="fa-solid fa-circle-arrow-up text-success me-1"></i>
+            {{ plant.completions_to_next_stage }} more to reach {{ plant.STAGE_NAMES.get(plant.stage + 1) }}
+          {% endif %}
+        </p>
+      </div>
+
+      <!-- Action Button -->
+      <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between">
+        <span class="text-muted small" style="font-size:0.75rem;">
+          <i class="fa-solid fa-faucet-drip me-1 text-info"></i>{{ plant.water_count or 0 }} waters
+        </span>
+
+        <form action="{{ url_for('user.garden_water', plant_id=plant.id) }}" method="POST" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm {% if plant.habit.is_completed_today() %}btn-outline-info{% else %}btn-success{% endif %} rounded-pill px-3 fw-semibold">
+            <i class="fa-solid fa-droplet me-1"></i>
+            {% if plant.habit.is_completed_today() %}Watered Today{% else %}Water Habit{% endif %}
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card border-0 p-5 text-center fade-in-up">
+  <div style="font-size: 3.5rem;">🌱</div>
+  <h4 class="fw-bold mt-3 mb-1">Your Garden is Waiting to Bloom</h4>
+  <p class="text-muted small mx-auto" style="max-width: 450px;">
+    You haven't created any habits yet. Add your first habit today and watch a new botanical friend take root!
+  </p>
+  <div class="mt-3">
+    <a href="{{ url_for('user.library') }}" class="btn btn-outline-primary rounded-pill me-2">Browse Habit Library</a>
+    <a href="{{ url_for('user.add_habit') }}" class="btn btn-gradient rounded-pill">Create My First Habit</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Educational Garden Guide Modal / Card -->
+<div class="card border-0 p-4 mt-4 fade-in-up delay-2">
+  <h5 class="fw-bold mb-3"><i class="fa-solid fa-book-open-reader me-2 text-success"></i>The 5 Stages of Habit Cultivation</h5>
+  <div class="row g-3">
+    <div class="col-md-2 col-6">
+      <div class="p-3 rounded-3 text-center border h-100">
+        <span class="fs-4">🌱</span>
+        <h6 class="fw-bold mb-1 mt-2 small">1. Seed</h6>
+        <p class="text-muted mb-0" style="font-size:0.7rem;">0 - 2 Completions<br>The intention is planted in soil.</p>
+      </div>
+    </div>
+    <div class="col-md-2 col-6">
+      <div class="p-3 rounded-3 text-center border h-100">
+        <span class="fs-4">🌿</span>
+        <h6 class="fw-bold mb-1 mt-2 small">2. Sprout</h6>
+        <p class="text-muted mb-0" style="font-size:0.7rem;">3 - 6 Completions<br>First leaves emerge as habit forms.</p>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="p-3 rounded-3 text-center border h-100">
+        <span class="fs-4">🪴</span>
+        <h6 class="fw-bold mb-1 mt-2 small">3. Growing Plant</h6>
+        <p class="text-muted mb-0" style="font-size:0.7rem;">7 - 13 Completions<br>Sturdy stem and daily consistency.</p>
+      </div>
+    </div>
+    <div class="col-md-2 col-6">
+      <div class="p-3 rounded-3 text-center border h-100">
+        <span class="fs-4">🌺</span>
+        <h6 class="fw-bold mb-1 mt-2 small">4. Flowering</h6>
+        <p class="text-muted mb-0" style="font-size:0.7rem;">14 - 20 Completions<br>Blossoms unfold with automaticity.</p>
+      </div>
+    </div>
+    <div class="col-md-3 col-12">
+      <div class="p-3 rounded-3 text-center border h-100 bg-warning-subtle border-warning">
+        <span class="fs-4">🌳</span>
+        <h6 class="fw-bold mb-1 mt-2 small" style="color:var(--text);">5. Mature Plant</h6>
+        <p class="text-muted mb-0" style="font-size:0.7rem;">21+ Completions<br>The classic 21-day psychological milestone!</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Garden Stage Filter Logic
+  const filterBtns = document.querySelectorAll('#gardenFilters .garden-filter-btn');
+  const plantItems = document.querySelectorAll('#gardenGrid .plant-item');
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+
+      const filter = this.dataset.filter;
+      plantItems.forEach(item => {
+        if (filter === 'all' || item.classList.contains(filter)) {
+          item.style.display = '';
+        } else {
+          item.style.display = 'none';
+        }
+      });
+    });
+  });
+});
+</script>
+{% endblock %}

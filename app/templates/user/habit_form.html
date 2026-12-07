@@ -1,0 +1,335 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.form-card { max-width: 760px; }
+
+/* Frequency selector */
+.freq-option { display: none; }
+.freq-label {
+  display: flex; align-items: center; gap: 10px; padding: 14px 18px;
+  border-radius: 12px; border: 2px solid var(--border); cursor: pointer; transition: all 0.2s;
+}
+.freq-option:checked + .freq-label { border-color: var(--primary); background: rgba(99,102,241,.07); }
+.freq-label:hover { border-color: var(--primary); }
+
+/* Weekday buttons */
+#weekdaysPanel { display: none; }
+.weekday-btn input[type=checkbox] { display: none; }
+.weekday-btn label {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--border);
+  cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: all 0.2s; color: var(--text);
+}
+.weekday-btn input:checked + label { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* Date-based callout */
+.date-range-box {
+  border: 2px solid var(--primary);
+  border-radius: 16px;
+  background: rgba(99,102,241,.05);
+  padding: 1.25rem 1.5rem;
+}
+.date-range-box .info-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(99,102,241,.12); color: var(--primary);
+  border-radius: 8px; padding: 4px 10px; font-size: .78rem; font-weight: 600;
+}
+
+/* XP slider */
+.xp-slider { accent-color: var(--primary); }
+
+/* Required star */
+.req { color: #ef4444; }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item">
+      <a href="{{ url_for('user.habits') }}" class="text-decoration-none text-muted">My Habits</a>
+    </li>
+    <li class="breadcrumb-item active">{{ title }}</li>
+  </ol>
+</nav>
+
+<div class="form-card">
+  <div class="card border-0 p-4 p-md-5">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <div style="width:52px;height:52px;border-radius:14px;background:var(--gradient-primary);
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="fa-solid {{ 'fa-pen' if habit is defined else 'fa-plus' }} text-white fs-5"></i>
+      </div>
+      <div>
+        <h4 class="fw-black mb-0">{{ title }}</h4>
+        <p class="text-muted small mb-0">
+          {{ 'Update your habit details below.' if habit is defined else 'Build a new habit and start tracking it today.' }}
+        </p>
+      </div>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('user.edit_habit', habit_id=habit.id) if habit is defined else url_for('user.add_habit') }}"
+          novalidate>
+      {{ form.hidden_tag() }}
+
+      <!-- ── Title ─────────────────────────────────────────────── -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Habit Title <span class="req">*</span></label>
+        {{ form.title(class="form-control form-control-lg" + (" is-invalid" if form.title.errors else ""),
+                      placeholder="e.g. Reading, Morning Run, Meditation") }}
+        {% if form.title.errors %}
+          <div class="invalid-feedback">{{ form.title.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <!-- ── Description ───────────────────────────────────────── -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">
+          Description <span class="text-muted fw-normal">(optional)</span>
+        </label>
+        {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""),
+                            rows=3, placeholder="Why does this habit matter to you?") }}
+        {% if form.description.errors %}
+          <div class="invalid-feedback">{{ form.description.errors[0] }}</div>
+        {% endif %}
+      </div>
+
+      <!-- ── Category ──────────────────────────────────────────── -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Category</label>
+        {{ form.category_id(class="form-select" + (" is-invalid" if form.category_id.errors else "")) }}
+      </div>
+
+      <!-- ── Frequency ─────────────────────────────────────────── -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Frequency <span class="req">*</span></label>
+        <div class="row g-3 mt-1">
+          {% for value, label, icon, desc in [
+              ('daily',    'Daily',         'fa-rotate',        'Complete every single day'),
+              ('weekly',   'Weekly',        'fa-calendar-week', 'Once per week on the same weekday'),
+              ('weekdays', 'Selected Days', 'fa-calendar-days', 'Choose specific days of the week'),
+          ] %}
+          <div class="col-sm-4">
+            <input type="radio" name="frequency" id="freq_{{ value }}" value="{{ value }}"
+                   class="freq-option"
+                   {% if form.frequency.data == value %}checked{% endif %}
+                   {% if not form.frequency.data and value == 'daily' %}checked{% endif %}>
+            <label class="freq-label w-100" for="freq_{{ value }}">
+              <div style="width:36px;height:36px;border-radius:10px;background:#6366f120;
+                          display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="fa-solid {{ icon }}" style="color:var(--primary);"></i>
+              </div>
+              <div>
+                <p class="fw-bold mb-0 small">{{ label }}</p>
+                <p class="text-muted mb-0" style="font-size:.7rem;">{{ desc }}</p>
+              </div>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Weekday picker — shown only for "Selected Days" -->
+        <div id="weekdaysPanel" class="mt-3 p-3 rounded-3" style="background:var(--bg);">
+          <p class="fw-semibold small mb-2">Which days?</p>
+          <div class="d-flex gap-2 flex-wrap">
+            {% for value, label in form.weekdays.choices %}
+            <div class="weekday-btn">
+              <input type="checkbox" name="weekdays" id="wd_{{ value }}" value="{{ value }}"
+                {% if value in (form.weekdays.data or []) %}checked{% endif %}>
+              <label for="wd_{{ value }}">{{ label }}</label>
+            </div>
+            {% endfor %}
+          </div>
+          {% if form.weekdays.errors %}
+          <div class="text-danger small mt-1">{{ form.weekdays.errors[0] }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ── Date Range (Date-Based Habit) ─────────────────────── -->
+      <div class="mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <label class="form-label fw-semibold mb-0">
+            <i class="fa-solid fa-calendar-range me-2 text-primary"></i>Date Range
+            <span class="text-muted fw-normal">(optional)</span>
+          </label>
+          <!-- Toggle hint -->
+          <span class="info-pill" style="display:inline-flex;align-items:center;gap:5px;
+                background:rgba(99,102,241,.1);color:var(--primary);border-radius:8px;
+                padding:3px 10px;font-size:.72rem;font-weight:600;">
+            <i class="fa-solid fa-calendar-check"></i> Calendar Tracking
+          </span>
+        </div>
+
+        <div class="date-range-box">
+          <!-- Callout for date-based habits -->
+          <div class="mb-3 p-3 rounded-3" style="background:rgba(99,102,241,.08);border-left:3px solid var(--primary);">
+            <p class="fw-semibold small mb-1" style="color:var(--primary);">
+              <i class="fa-solid fa-lightbulb me-1"></i>How date-based tracking works
+            </p>
+            <p class="text-muted small mb-0">
+              Set a <strong>Start Date</strong> and <strong>End Date</strong> to enable a
+              <strong>month-by-month calendar view</strong> for this habit. Each day in the range
+              can be individually marked as <span style="color:#22c55e;font-weight:600;">Completed</span>
+              or remains <span style="color:#f59e0b;font-weight:600;">Pending</span>.
+              Future dates show as <span style="color:#94a3b8;font-weight:600;">Upcoming</span>.
+            </p>
+          </div>
+
+          <div class="row g-3">
+            <!-- Start Date -->
+            <div class="col-sm-6">
+              <label class="form-label text-muted small fw-semibold">
+                <i class="fa-solid fa-calendar-plus me-1"></i>Start Date
+              </label>
+              {{ form.start_date(class="form-control" + (" is-invalid" if form.start_date.errors else ""),
+                                 id="startDate",
+                                 min=today_date if not (habit is defined and habit.start_date and habit.start_date.isoformat() < today_date) else (habit.start_date.isoformat() if habit is defined else today_date)) }}
+              {% if form.start_date.errors %}
+                <div class="invalid-feedback">{{ form.start_date.errors[0] }}</div>
+              {% else %}
+                <div class="form-text">
+                  {% if habit is defined and habit.start_date %}
+                    Currently: {{ habit.start_date.strftime('%b %d, %Y') }}
+                  {% else %}
+                    Cannot be set in the past.
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- End Date -->
+            <div class="col-sm-6">
+              <label class="form-label text-muted small fw-semibold">
+                <i class="fa-solid fa-calendar-xmark me-1"></i>End Date
+              </label>
+              {{ form.end_date(class="form-control" + (" is-invalid" if form.end_date.errors else ""),
+                               id="endDate") }}
+              {% if form.end_date.errors %}
+                <div class="invalid-feedback">{{ form.end_date.errors[0] }}</div>
+              {% else %}
+                <div class="form-text">Must be on or after the start date.</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Date range preview (populated by JS) -->
+          <div id="dateRangePreview" class="mt-3" style="display:none;">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background:var(--primary);color:#fff;font-size:.78rem;">
+                <i class="fa-solid fa-calendar me-1"></i>
+                <span id="previewText">—</span>
+              </span>
+              <span class="text-muted small" id="previewDays"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── XP Reward ──────────────────────────────────────────── -->
+      <div class="mb-5">
+        <label class="form-label fw-semibold d-flex justify-content-between align-items-center">
+          XP Reward per Completion
+          <span class="badge rounded-pill px-3 py-1 fw-bold" style="background:#f59e0b20;color:#f59e0b;font-size:.82rem;" id="xpDisplay">
+            {{ form.xp_reward.data or 10 }} XP
+          </span>
+        </label>
+        {{ form.xp_reward(class="form-range xp-slider", id="xpSlider", min=1, max=100, step=1) }}
+        <div class="d-flex justify-content-between text-muted mt-1" style="font-size:.72rem;">
+          <span>1 XP <span class="text-success">(Easy)</span></span>
+          <span>50 XP <span class="text-warning">(Medium)</span></span>
+          <span>100 XP <span class="text-danger">(Hard)</span></span>
+        </div>
+      </div>
+
+      <!-- ── Buttons ───────────────────────────────────────────── -->
+      <div class="d-flex gap-3">
+        <button type="submit" class="btn btn-gradient btn-lg rounded-pill px-5 fw-bold flex-grow-1">
+          <i class="fa-solid fa-{{ 'floppy-disk' if habit is defined else 'plus' }} me-2"></i>
+          {{ 'Update Habit' if habit is defined else 'Add Habit' }}
+        </button>
+        <a href="{{ url_for('user.habits') }}"
+           class="btn btn-outline-secondary btn-lg rounded-pill px-4">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── XP slider ────────────────────────────────────────────────────── */
+const slider  = document.getElementById('xpSlider');
+const display = document.getElementById('xpDisplay');
+if (slider) slider.addEventListener('input', () => { display.textContent = slider.value + ' XP'; });
+
+/* ── Frequency: show/hide weekdays panel ─────────────────────────── */
+function updateFreqUI() {
+  const sel   = document.querySelector('.freq-option:checked');
+  const panel = document.getElementById('weekdaysPanel');
+  if (panel) panel.style.display = (sel && sel.value === 'weekdays') ? 'block' : 'none';
+}
+document.querySelectorAll('.freq-option').forEach(r => r.addEventListener('change', updateFreqUI));
+updateFreqUI();
+
+/* ── Date range: sync end min + preview ──────────────────────────── */
+const startInput   = document.getElementById('startDate');
+const endInput     = document.getElementById('endDate');
+const preview      = document.getElementById('dateRangePreview');
+const previewText  = document.getElementById('previewText');
+const previewDays  = document.getElementById('previewDays');
+
+const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun',
+                     'Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function formatDate(d) {
+  return `${MONTH_NAMES[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+function updateDatePreview() {
+  if (!startInput || !endInput) return;
+  const sv = startInput.value;
+  const ev = endInput.value;
+
+  // Keep end min in sync
+  if (sv) endInput.min = sv;
+
+  if (sv && ev && ev >= sv) {
+    const s = new Date(sv + 'T12:00:00');
+    const e = new Date(ev + 'T12:00:00');
+    const days = Math.round((e - s) / 86400000) + 1;
+    previewText.textContent = `${formatDate(s)} → ${formatDate(e)}`;
+    previewDays.textContent = `${days} day${days !== 1 ? 's' : ''} in range`;
+    preview.style.display = 'block';
+
+    // Validate end >= start client-side
+    if (ev < sv) {
+      endInput.setCustomValidity('End date cannot be before start date.');
+      endInput.reportValidity();
+    } else {
+      endInput.setCustomValidity('');
+    }
+  } else if (sv) {
+    const s = new Date(sv + 'T12:00:00');
+    previewText.textContent = `From ${formatDate(s)} onwards (open-ended)`;
+    previewDays.textContent = '';
+    preview.style.display = 'block';
+    endInput.setCustomValidity('');
+  } else {
+    preview.style.display = 'none';
+    endInput.setCustomValidity('');
+  }
+}
+
+if (startInput) {
+  startInput.addEventListener('change', updateDatePreview);
+  endInput.addEventListener('change',   updateDatePreview);
+  updateDatePreview(); // Run on page load (edit mode)
+}
+</script>
+{% endblock %}

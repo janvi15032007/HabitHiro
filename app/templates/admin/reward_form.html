@@ -1,0 +1,78 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Edit Reward{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.rewards') }}" class="text-decoration-none text-muted">Rewards</a></li>
+    <li class="breadcrumb-item active">Edit</li>
+  </ol>
+</nav>
+
+<div style="max-width:640px;">
+  <div class="card border-0 p-4 p-md-5">
+    <h5 class="fw-bold mb-4">Edit Reward: {{ reward.name }}</h5>
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label fw-semibold">Name *</label>
+          {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+          {% if form.name.errors %}<div class="invalid-feedback">{{ form.name.errors[0] }}</div>{% endif %}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Description</label>
+          {{ form.description(class="form-control", rows=3) }}
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label fw-semibold">Category</label>
+          {{ form.category(class="form-control") }}
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">XP Cost</label>
+          {{ form.xp_cost(class="form-control") }}
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Stock (-1 = ∞)</label>
+          {{ form.stock(class="form-control") }}
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label fw-semibold">Icon Class</label>
+          {{ form.icon(class="form-control") }}
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label fw-semibold">Color</label>
+          {{ form.color(class="form-control form-control-color", type="color") }}
+        </div>
+        <div class="col-sm-4 d-flex align-items-end">
+          <div class="form-check">
+            {{ form.is_active(class="form-check-input") }}
+            <label class="form-check-label fw-semibold">Active</label>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label fw-semibold">Available From</label>
+          {{ form.start_date(class="form-control") }}
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label fw-semibold">Available Until</label>
+          {{ form.end_date(class="form-control") }}
+        </div>
+        {% if reward.redemption_count > 0 %}
+        <div class="col-12">
+          <div class="alert alert-info rounded-3 py-2 small mb-0">
+            <i class="fa-solid fa-info-circle me-1"></i>
+            {{ reward.redemption_count }} user(s) have redeemed this reward. Deactivating will prevent new claims but preserves history.
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="d-flex gap-3 mt-4">
+        <button type="submit" class="btn btn-gradient rounded-pill fw-bold px-5 flex-grow-1">
+          <i class="fa-solid fa-floppy-disk me-2"></i>Save Changes
+        </button>
+        <a href="{{ url_for('admin.rewards') }}" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

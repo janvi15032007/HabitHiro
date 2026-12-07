@@ -1,0 +1,267 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Habit Library{% endblock %}
+{% block extra_css %}
+<style>
+/* Category tabs */
+.cat-tab { border-radius:99px; padding:5px 14px; font-size:.8rem; font-weight:600;
+  border:1.5px solid var(--border); background:var(--surface); color:var(--text-muted);
+  cursor:pointer; transition:all .18s; white-space:nowrap; }
+.cat-tab.active, .cat-tab:hover { background:var(--gradient-primary); color:#fff; border-color:transparent; }
+
+/* Sort / filter chips */
+.filter-chip { border-radius:99px; padding:4px 12px; font-size:.75rem; font-weight:600;
+  border:1.5px solid var(--border); background:var(--surface); color:var(--text-muted);
+  cursor:pointer; transition:all .15s; }
+.filter-chip.active, .filter-chip:hover { background:var(--gradient-primary); color:#fff; border-color:transparent; }
+
+/* Skeleton loader */
+.skeleton-card { border-radius:16px; height:170px; }
+
+/* Featured star badge */
+.featured-badge { position:absolute; top:8px; right:8px;
+  background:var(--gradient-warning); color:#fff; border-radius:99px;
+  padding:2px 8px; font-size:.62rem; font-weight:700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-black mb-0">Habit Library</h4>
+    <p class="text-muted small mb-0" id="resultsCount">Browse proven habits and add them in one click</p>
+  </div>
+  <a href="{{ url_for('user.habits') }}" class="btn btn-outline-secondary rounded-pill btn-sm fw-semibold">
+    <i class="fa-solid fa-arrow-left me-2"></i>My Habits
+  </a>
+</div>
+
+<!-- Search bar -->
+<div class="card border-0 p-3 mb-3">
+  <div class="input-group">
+    <span class="input-group-text bg-transparent border-end-0">
+      <i class="fa-solid fa-search text-muted" id="searchIcon"></i>
+    </span>
+    <input type="text" id="searchInput" class="form-control border-start-0 ps-0 fs-6"
+           placeholder="Search habits by name, category, or tag…" autocomplete="off">
+    <button class="btn btn-outline-secondary border-start-0" id="clearBtn" style="display:none;" title="Clear search">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Category tabs (from DB) -->
+<div class="d-flex gap-2 flex-wrap mb-3" id="catTabs">
+  <button class="cat-tab active" data-cat="">All</button>
+  {% for c in categories %}
+  <button class="cat-tab" data-cat="{{ c }}">{{ c }}</button>
+  {% endfor %}
+</div>
+
+<!-- Filter row -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-4">
+  <!-- Difficulty -->
+  <span class="text-muted small fw-semibold me-1">Difficulty:</span>
+  <button class="filter-chip active" data-filter="diff" data-val="">Any</button>
+  <button class="filter-chip" data-filter="diff" data-val="easy" style="color:#10b981;">Easy</button>
+  <button class="filter-chip" data-filter="diff" data-val="medium" style="color:#f59e0b;">Medium</button>
+  <button class="filter-chip" data-filter="diff" data-val="hard" style="color:#ef4444;">Hard</button>
+
+  <div style="width:1px;height:20px;background:var(--border);margin:0 6px;"></div>
+
+  <!-- Sort -->
+  <span class="text-muted small fw-semibold me-1">Sort:</span>
+  <button class="filter-chip active" data-filter="sort" data-val="popular">Popular</button>
+  <button class="filter-chip" data-filter="sort" data-val="featured">Featured</button>
+  <button class="filter-chip" data-filter="sort" data-val="newest">Newest</button>
+  <button class="filter-chip" data-filter="sort" data-val="alpha">A–Z</button>
+
+  <div style="width:1px;height:20px;background:var(--border);margin:0 6px;"></div>
+
+  <button class="filter-chip" id="featuredOnlyBtn" data-filter="featured" data-val="0">
+    <i class="fa-solid fa-star me-1 text-warning"></i>Featured Only
+  </button>
+</div>
+
+<!-- Results grid -->
+<div class="row g-3" id="libraryGrid"></div>
+
+<!-- Empty state -->
+<div id="emptyState" class="text-center py-5" style="display:none;">
+  <i class="fa-solid fa-magnifying-glass text-muted" style="font-size:2.5rem;opacity:.3;"></i>
+  <h5 class="mt-3 fw-bold">No habits found</h5>
+  <p class="text-muted">Try a different search or category.</p>
+  <button class="btn btn-outline-primary rounded-pill px-4 fw-semibold" onclick="resetAll()">
+    <i class="fa-solid fa-rotate-left me-2"></i>Reset Filters
+  </button>
+</div>
+
+<!-- Loading -->
+<div id="loadingState" class="row g-3" style="display:none;">
+  {% for _ in range(8) %}
+  <div class="col-sm-6 col-lg-4 col-xl-3">
+    <div class="card border-0 shimmer skeleton-card"></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
+let state = { q: '', cat: '', diff: '', sort: 'popular', featured: '0' };
+let debounceTimer = null;
+
+// ── Fetch and render ─────────────────────────────────────────────────────────
+function fetchTemplates() {
+  const params = new URLSearchParams();
+  if (state.q)       params.set('q',        state.q);
+  if (state.cat)     params.set('cat',       state.cat);
+  if (state.diff)    params.set('diff',      state.diff);
+  if (state.sort)    params.set('sort',      state.sort);
+  if (state.featured === '1') params.set('featured', '1');
+
+  document.getElementById('loadingState').style.display  = 'flex';
+  document.getElementById('libraryGrid').style.display   = 'none';
+  document.getElementById('emptyState').style.display    = 'none';
+
+  fetch(`/user/library/search?${params}`, { headers: { 'Accept': 'application/json' } })
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('loadingState').style.display = 'none';
+      renderTemplates(data.templates);
+      document.getElementById('resultsCount').textContent =
+        `${data.total} habit${data.total !== 1 ? 's' : ''} found`;
+    })
+    .catch(() => {
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('emptyState').style.display   = 'block';
+    });
+}
+
+function renderTemplates(templates) {
+  const grid = document.getElementById('libraryGrid');
+  grid.innerHTML = '';
+  if (!templates.length) {
+    document.getElementById('emptyState').style.display = 'block';
+    return;
+  }
+  grid.style.display = '';
+  templates.forEach(t => {
+    const diffColor = t.difficulty === 'easy' ? '#10b981' : t.difficulty === 'hard' ? '#ef4444' : '#f59e0b';
+    const diffBg    = t.difficulty === 'easy' ? '#10b98120' : t.difficulty === 'hard' ? '#ef444420' : '#f59e0b20';
+    const col = document.createElement('div');
+    col.className = 'col-sm-6 col-lg-4 col-xl-3';
+    col.innerHTML = `
+      <div class="card border-0 p-3 h-100 position-relative"
+           style="border-radius:16px;border-top:3px solid ${t.color} !important;transition:transform .2s;"
+           onmouseover="this.style.transform='translateY(-4px)'"
+           onmouseout="this.style.transform=''">
+        ${t.is_featured ? '<span class="featured-badge"><i class="fa-solid fa-star me-1"></i>Featured</span>' : ''}
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div style="width:36px;height:36px;border-radius:10px;background:${t.color}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid ${t.icon}" style="color:${t.color};font-size:.9rem;"></i>
+          </div>
+          <h6 class="fw-bold mb-0 small text-truncate">${escHtml(t.title)}</h6>
+        </div>
+        ${t.description ? `<p class="text-muted mb-2" style="font-size:.75rem;">${escHtml(t.description)}</p>` : ''}
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          <span class="badge rounded-pill" style="background:${t.color}20;color:${t.color};font-size:.62rem;">${escHtml(t.category)}</span>
+          <span class="badge rounded-pill" style="background:#6366f120;color:#6366f1;font-size:.62rem;">${capitalize(t.frequency)}</span>
+          <span class="badge rounded-pill" style="background:${diffBg};color:${diffColor};font-size:.62rem;">${capitalize(t.difficulty)}</span>
+          <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.62rem;">+${t.xp_reward} XP</span>
+        </div>
+        <div class="mt-auto d-flex align-items-center justify-content-between">
+          <span class="text-muted" style="font-size:.7rem;"><i class="fa-solid fa-users me-1"></i>${t.clone_count}</span>
+          <div class="d-flex gap-2">
+            <a href="${t.customize_url}" class="btn btn-outline-primary btn-sm rounded-pill px-2 fw-semibold" title="Customize">
+              <i class="fa-solid fa-sliders"></i>
+            </a>
+            <button class="btn btn-gradient btn-sm rounded-pill px-3 fw-semibold add-btn" data-url="${t.clone_url}" title="Quick add">
+              <i class="fa-solid fa-plus me-1"></i>Add
+            </button>
+          </div>
+        </div>
+      </div>`;
+    grid.appendChild(col);
+  });
+
+  // Wire add buttons
+  grid.querySelectorAll('.add-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      this.disabled = true;
+      this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      const fd = new FormData();
+      fd.append('csrf_token', CSRF);
+      fetch(this.dataset.url, { method: 'POST', headers: { 'Accept': 'application/json' }, body: fd })
+        .then(r => { if (r.redirected) { window.location = r.url; } else { return r.json(); } })
+        .then(data => {
+          if (data?.success === false) showToast(data.message || 'Could not add.', 'warning');
+          else { this.classList.replace('btn-gradient','btn-success'); this.innerHTML = '<i class="fa-solid fa-check me-1"></i>Added'; }
+        })
+        .catch(() => { this.disabled = false; this.innerHTML = '<i class="fa-solid fa-plus me-1"></i>Add'; });
+    });
+  });
+}
+
+// ── Search input ─────────────────────────────────────────────────────────────
+const searchInput = document.getElementById('searchInput');
+const clearBtn    = document.getElementById('clearBtn');
+
+searchInput.addEventListener('input', () => {
+  state.q = searchInput.value.trim();
+  clearBtn.style.display = state.q ? '' : 'none';
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(fetchTemplates, 320);
+});
+clearBtn.addEventListener('click', () => {
+  searchInput.value = ''; state.q = '';
+  clearBtn.style.display = 'none';
+  fetchTemplates();
+});
+
+// ── Category tabs ─────────────────────────────────────────────────────────────
+document.getElementById('catTabs').addEventListener('click', e => {
+  const btn = e.target.closest('.cat-tab');
+  if (!btn) return;
+  document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.cat = btn.dataset.cat;
+  fetchTemplates();
+});
+
+// ── Filter chips ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const filter = chip.dataset.filter;
+    if (filter === 'featured') {
+      const isOn = chip.dataset.val === '1';
+      chip.dataset.val = isOn ? '0' : '1';
+      chip.classList.toggle('active', !isOn);
+      state.featured = chip.dataset.val;
+    } else {
+      document.querySelectorAll(`.filter-chip[data-filter="${filter}"]`).forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      state[filter] = chip.dataset.val;
+    }
+    fetchTemplates();
+  });
+});
+
+function resetAll() {
+  state = { q: '', cat: '', diff: '', sort: 'popular', featured: '0' };
+  searchInput.value = ''; clearBtn.style.display = 'none';
+  document.querySelectorAll('.cat-tab').forEach((b,i) => b.classList.toggle('active', i===0));
+  document.querySelectorAll('.filter-chip[data-filter="diff"]').forEach((c,i) => c.classList.toggle('active', i===0));
+  document.querySelectorAll('.filter-chip[data-filter="sort"]').forEach((c,i) => c.classList.toggle('active', i===0));
+  document.getElementById('featuredOnlyBtn').classList.remove('active');
+  document.getElementById('featuredOnlyBtn').dataset.val = '0';
+  fetchTemplates();
+}
+
+function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : ''; }
+function escHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+// ── Initial load ──────────────────────────────────────────────────────────────
+fetchTemplates();
+</script>
+{% endblock %}

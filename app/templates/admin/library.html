@@ -1,0 +1,227 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Habit Library{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-black mb-0">Habit Library</h4>
+    <p class="text-muted small mb-0">Manage habit templates available to users</p>
+  </div>
+  <button class="btn btn-gradient rounded-pill fw-semibold" data-bs-toggle="modal" data-bs-target="#addTemplateModal">
+    <i class="fa-solid fa-plus me-2"></i>New Template
+  </button>
+</div>
+
+{% include 'components/flash_messages.html' %}
+
+<!-- Filters -->
+<div class="card border-0 p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-3">
+      <input type="text" name="q" class="form-control" placeholder="Search…" value="{{ q }}">
+    </div>
+    <div class="col-md-2">
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {% if cat_filter == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="difficulty" class="form-select">
+        <option value="">Any Difficulty</option>
+        <option value="easy"   {% if diff=='easy' %}selected{% endif %}>Easy</option>
+        <option value="medium" {% if diff=='medium' %}selected{% endif %}>Medium</option>
+        <option value="hard"   {% if diff=='hard' %}selected{% endif %}>Hard</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All Status</option>
+        <option value="published"   {% if status=='published' %}selected{% endif %}>Published</option>
+        <option value="unpublished" {% if status=='unpublished' %}selected{% endif %}>Unpublished</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100 rounded-3">Filter</button>
+    </div>
+    <div class="col-md-1">
+      <a href="{{ url_for('admin.library') }}" class="btn btn-outline-secondary w-100 rounded-3">✕</a>
+    </div>
+  </form>
+</div>
+
+<div class="card border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background:var(--surface);">
+        <tr>
+          <th class="py-3 ps-4">Template</th>
+          <th class="py-3">Category</th>
+          <th class="py-3">Frequency</th>
+          <th class="py-3">Difficulty</th>
+          <th class="py-3">XP</th>
+          <th class="py-3">Used</th>
+          <th class="py-3">Status</th>
+          <th class="py-3 pe-4">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in templates %}
+        <tr>
+          <td class="ps-4">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width:36px;height:36px;border-radius:10px;background:{{ t.color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="fa-solid {{ t.icon }}" style="color:{{ t.color }};font-size:.85rem;"></i>
+              </div>
+              <div>
+                <p class="fw-semibold mb-0 small">
+                  {{ t.title }}
+                  {% if t.is_featured %}<span class="badge bg-warning-subtle text-warning ms-1" style="font-size:.6rem;">Featured</span>{% endif %}
+                </p>
+                <p class="text-muted mb-0" style="font-size:.7rem;">{{ t.description | truncate(45) }}</p>
+              </div>
+            </div>
+          </td>
+          <td class="small text-muted">{{ t.category }}</td>
+          <td class="small text-muted">{{ t.frequency | capitalize }}</td>
+          <td>
+            <span class="badge rounded-pill small
+              {% if t.difficulty=='easy' %}bg-success-subtle text-success
+              {% elif t.difficulty=='hard' %}bg-danger-subtle text-danger
+              {% else %}bg-warning-subtle text-warning{% endif %}">
+              {{ t.difficulty | capitalize }}
+            </span>
+          </td>
+          <td><span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.72rem;">+{{ t.xp_reward }}</span></td>
+          <td class="text-muted small">{{ t.clone_count }}</td>
+          <td>
+            <span class="badge rounded-pill {% if t.is_published %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+              {{ 'Published' if t.is_published else 'Draft' }}
+            </span>
+          </td>
+          <td class="pe-4">
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('admin.edit_template', tmpl_id=t.id) }}" class="btn btn-sm btn-outline-primary rounded-pill" title="Edit">
+                <i class="fa-solid fa-pen"></i>
+              </a>
+              <form method="POST" action="{{ url_for('admin.toggle_template', tmpl_id=t.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if t.is_published %}
+                <button class="btn btn-sm btn-outline-warning rounded-2 px-2 fw-semibold"
+                        title="Unpublish this template">
+                  <i class="fa-solid fa-ban me-1"></i>Unpublish
+                </button>
+                {% else %}
+                <button class="btn btn-sm btn-outline-success rounded-2 px-2 fw-semibold"
+                        title="Publish this template">
+                  <i class="fa-solid fa-check me-1"></i>Publish
+                </button>
+                {% endif %}
+              </form>
+              <form method="POST" action="{{ url_for('admin.delete_template', tmpl_id=t.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('Delete this template?')">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="fa-solid fa-book-bookmark fa-2x mb-2 opacity-25"></i>
+            <p class="mb-0">No templates yet. Create your first one!</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-3">
+  <ul class="pagination justify-content-center">
+    {% if pagination.has_prev %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagination.prev_num }}&q={{ q }}">‹ Prev</a></li>
+    {% endif %}
+    {% if pagination.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagination.next_num }}&q={{ q }}">Next ›</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+<!-- Add Template Modal -->
+<div class="modal fade" id="addTemplateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">New Habit Template</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.add_template') }}" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">Title *</label>
+              {{ form.title(class="form-control", placeholder="e.g. Read for 20 minutes") }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Description</label>
+              {{ form.description(class="form-control", rows=2) }}
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Category</label>
+              {{ form.category(class="form-control") }}
+            </div>
+            <div class="col-sm-3">
+              <label class="form-label fw-semibold">Frequency</label>
+              {{ form.frequency(class="form-select") }}
+            </div>
+            <div class="col-sm-3">
+              <label class="form-label fw-semibold">Difficulty</label>
+              {{ form.difficulty(class="form-select") }}
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label fw-semibold">XP Reward</label>
+              {{ form.xp_reward(class="form-control") }}
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label fw-semibold">Icon Class</label>
+              {{ form.icon(class="form-control", placeholder="fa-star") }}
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label fw-semibold">Color</label>
+              {{ form.color(class="form-control form-control-color", type="color") }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Tags</label>
+              {{ form.tags(class="form-control", placeholder="health, morning, wellness") }}
+            </div>
+            <div class="col-12 d-flex gap-4">
+              <div class="form-check">
+                {{ form.is_published(class="form-check-input") }}
+                <label class="form-check-label fw-semibold">Published</label>
+              </div>
+              <div class="form-check">
+                {{ form.is_featured(class="form-check-input") }}
+                <label class="form-check-label fw-semibold">Featured</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-gradient rounded-pill fw-bold px-4">
+            <i class="fa-solid fa-plus me-2"></i>Create Template
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

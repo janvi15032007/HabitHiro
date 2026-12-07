@@ -1,0 +1,89 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Streak Center{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Streak Center</h4><p class="text-muted small mb-0">Build momentum — every day counts</p></div>
+</div>
+
+<!-- Hero cards -->
+<div class="row g-3 mb-4">
+  {% for icon, color, label, val in [
+    ('fa-fire','#ef4444','Current Streak', current_user.current_streak|string ~ ' days'),
+    ('fa-trophy','#f59e0b','Longest Streak', current_user.longest_streak|string ~ ' days'),
+    ('fa-bolt','#6366f1','Total XP', current_user.xp),
+    ('fa-check-double','#10b981','Active Habits', habit_streaks|length)
+  ] %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card text-center">
+      <div class="stat-icon mx-auto mb-3" style="background:{{ color }}20;">
+        <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+      </div>
+      <h4 class="fw-black mb-0">{{ val }}</h4>
+      <p class="text-muted small mb-0">{{ label }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- 30-day heatmap -->
+<div class="card border-0 p-4 mb-4">
+  <h5 class="fw-bold mb-3"><i class="fa-solid fa-calendar-days me-2 text-primary"></i>30-Day Activity</h5>
+  <div class="d-flex flex-wrap gap-1" id="heatmap"></div>
+  <div class="d-flex align-items-center gap-2 mt-3">
+    <span class="text-muted small">Less</span>
+    {% for bg in ['var(--bg)','#bbf7d0','#4ade80','#16a34a'] %}
+    <span style="width:14px;height:14px;border-radius:3px;background:{{ bg }};border:1px solid var(--border);display:inline-block;"></span>
+    {% endfor %}
+    <span class="text-muted small">More</span>
+  </div>
+</div>
+
+<!-- Per-habit streaks -->
+<div class="card border-0 p-4">
+  <h5 class="fw-bold mb-3"><i class="fa-solid fa-list-check me-2 text-primary"></i>Per-Habit Streaks</h5>
+  {% if habit_streaks %}
+    {% for item in habit_streaks %}
+    <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+      {% if item.habit.category %}
+      <div style="width:36px;height:36px;border-radius:10px;background:{{ item.habit.category.color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="fa-solid {{ item.habit.category.icon }}" style="color:{{ item.habit.category.color }};font-size:.85rem;"></i>
+      </div>
+      {% else %}
+      <div style="width:36px;height:36px;border-radius:10px;background:#6366f120;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="fa-solid fa-star" style="color:#6366f1;font-size:.85rem;"></i>
+      </div>
+      {% endif %}
+      <span class="fw-semibold small flex-grow-1">{{ item.habit.title }}</span>
+      <div class="d-flex align-items-center gap-1">
+        {% for i in range([item.streak,10]|min) %}
+        <span style="width:8px;height:20px;border-radius:3px;background:{% if item.streak >= 7 %}#ef4444{% elif item.streak >= 3 %}#f59e0b{% else %}#10b981{% endif %};opacity:{{ 0.4 + (i/10)*0.6 }};"></span>
+        {% endfor %}
+      </div>
+      <span class="fw-black small ms-2" style="color:{% if item.streak >= 7 %}#ef4444{% elif item.streak >= 3 %}#f59e0b{% else %}#10b981{% endif %};">
+        {{ item.streak }}🔥
+      </span>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="text-muted text-center py-3 mb-0">No active habits. Add one to start building streaks!</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const history = {{ history | tojson }};
+const hm = document.getElementById('heatmap');
+history.forEach(d => {
+  const cell = document.createElement('div');
+  const c = d.count;
+  let bg = 'var(--bg)';
+  if (c >= 4) bg = '#16a34a';
+  else if (c >= 2) bg = '#4ade80';
+  else if (c === 1) bg = '#bbf7d0';
+  cell.style.cssText = `width:22px;height:22px;border-radius:4px;background:${bg};border:1px solid var(--border);cursor:default;`;
+  cell.title = `${d.date}: ${d.count} completion${d.count !== 1 ? 's' : ''}`;
+  hm.appendChild(cell);
+});
+</script>
+{% endblock %}

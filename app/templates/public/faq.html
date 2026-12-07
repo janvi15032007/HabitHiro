@@ -1,0 +1,113 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}FAQ{% endblock %}
+{% block extra_css %}
+<style>
+.page-hero{padding:140px 0 80px;background:linear-gradient(135deg,#f0f4ff,#faf0ff);}
+[data-theme="dark"] .page-hero{background:linear-gradient(135deg,#0f172a,#1a0533);}
+.accordion-button{background:var(--surface);color:var(--text);font-weight:600;}
+.accordion-button:not(.collapsed){background:linear-gradient(135deg,#6366f1,#a855f7);color:white;box-shadow:none;}
+.accordion-item{border:1px solid var(--border);border-radius:12px!important;overflow:hidden;margin-bottom:10px;}
+.accordion-body{background:var(--surface);color:var(--text-muted);}
+.faq-category-btn{border-radius:99px;padding:6px 20px;font-size:0.85rem;font-weight:600;border:1.5px solid var(--border);background:var(--surface);color:var(--text-muted);transition:all 0.2s;cursor:pointer;}
+.faq-category-btn.active,.faq-category-btn:hover{background:var(--gradient-primary);color:white;border-color:transparent;}
+</style>
+{% endblock %}
+{% block content %}
+<section class="page-hero text-center">
+  <div class="container">
+    <span class="hero-badge mb-3"><i class="fa-solid fa-circle-question"></i> FAQ</span>
+    <h1 class="fw-black" style="font-size:clamp(2.5rem,5vw,4rem);">Frequently Asked <span class="gradient-text">Questions</span></h1>
+    <p class="lead text-muted mt-3">Everything you need to know about HabitHero.</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <!-- General -->
+        <h5 class="fw-bold mb-3 gradient-text">General</h5>
+        <div class="accordion mb-4" id="faqGeneral">
+          {% for i, q, a in [
+            (1,'Is HabitHero completely free to use?','Yes! HabitHero is 100% free with no hidden costs, no credit card required, and no premium tiers. All features are available to every user.'),
+            (2,'Do I need to download an app?','No download is needed. HabitHero is a web application that works in any modern browser on desktop, tablet, and mobile.'),
+            (3,'Is my data safe and private?','Absolutely. Your habits and progress are private to you. We use secure password hashing, CSRF protection, and never share your data with third parties.'),
+            (4,'Can I use HabitHero on my phone?','Yes. HabitHero is fully responsive and works great on all screen sizes. A native mobile app is planned for a future release.')
+          ] %}
+          <div class="accordion-item border-0 shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button {% if i>1 %}collapsed{% endif %} rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#gen{{ i }}">{{ q }}</button>
+            </h2>
+            <div id="gen{{ i }}" class="accordion-collapse collapse {% if i==1 %}show{% endif %}" data-bs-parent="#faqGeneral">
+              <div class="accordion-body">{{ a }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <h5 class="fw-bold mb-3 gradient-text">Habits & Tracking</h5>
+        <div class="accordion mb-4" id="faqHabits">
+          {% for i, q, a in [
+            (1,'How many habits can I track?','There is no limit. You can add as many daily and weekly habits as you want across any category.'),
+            (2,'What is the difference between daily and weekly habits?','Daily habits reset every day and you can complete them once per day. Weekly habits can be completed on any day of the week.'),
+            (3,'Can I edit or delete a habit?','Yes. You can edit any habit\'s title, description, category, frequency, and XP reward at any time. Deleting a habit will remove it from your list.'),
+            (4,'What happens if I miss a day?','Your streak will reset to zero if you miss completing at least one habit in a day. However all your XP and past logs are kept permanently.')
+          ] %}
+          <div class="accordion-item border-0 shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#hab{{ i }}">{{ q }}</button>
+            </h2>
+            <div id="hab{{ i }}" class="accordion-collapse collapse" data-bs-parent="#faqHabits">
+              <div class="accordion-body">{{ a }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <h5 class="fw-bold mb-3 gradient-text">Gamification</h5>
+        <div class="accordion mb-4" id="faqGame">
+          {% for i, q, a in [
+            (1,'How does the XP system work?','Every habit you complete awards you XP based on its set reward (1–100 XP). Streak bonuses also award additional XP for consecutive days.'),
+            (2,'How many levels are there?','There are 8 levels: Novice → Beginner → Apprentice → Journeyman → Expert → Master → Grandmaster → Legend.'),
+            (3,'How do I earn badges?','Badges are automatically awarded when you meet their condition — e.g., complete your first habit, reach a 7-day streak, or earn 500 XP.'),
+            (4,'Can I lose XP or badges?','No. XP and badges you have earned are permanent and cannot be lost, even if your streak resets.'),
+            (5,'What is the highest level I can reach?','Legend is the highest level, reached at 10,000 XP. There is no upper XP cap — keep earning!')
+          ] %}
+          <div class="accordion-item border-0 shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#gam{{ i }}">{{ q }}</button>
+            </h2>
+            <div id="gam{{ i }}" class="accordion-collapse collapse" data-bs-parent="#faqGame">
+              <div class="accordion-body">{{ a }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <h5 class="fw-bold mb-3 gradient-text">Account & Support</h5>
+        <div class="accordion mb-4" id="faqAccount">
+          {% for i, q, a in [
+            (1,'How do I reset my password?','Click "Forgot Password" on the login page and enter your email. A reset link will be provided (email delivery is a future feature).'),
+            (2,'Can I change my username or email?','Yes. Go to your Profile page, edit your username and email, and save the changes.'),
+            (3,'How do I contact support?','Use the Contact page to send us a message. We aim to reply within 24 hours on business days.')
+          ] %}
+          <div class="accordion-item border-0 shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#acc{{ i }}">{{ q }}</button>
+            </h2>
+            <div id="acc{{ i }}" class="accordion-collapse collapse" data-bs-parent="#faqAccount">
+              <div class="accordion-body">{{ a }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="text-center mt-4 p-4 rounded-4" style="background:var(--surface);border:1px solid var(--border);">
+          <p class="fw-semibold mb-2">Still have questions?</p>
+          <a href="{{ url_for('public.contact') }}" class="btn btn-gradient rounded-pill px-5">Contact Us</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

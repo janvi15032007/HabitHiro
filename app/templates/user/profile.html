@@ -1,0 +1,217 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-hero { background: var(--gradient-primary); border-radius: 20px; padding: 2.5rem; color: white; position: relative; overflow: hidden; }
+.profile-hero::after { content:''; position:absolute; top:-60px; right:-60px; width:200px; height:200px; border-radius:50%; background:rgba(255,255,255,0.07); }
+.avatar-upload { position: relative; display: inline-block; }
+.avatar-upload-btn { position: absolute; bottom: 0; right: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+.avatar-xl { width: 96px; height: 96px; border-radius: 50%; background: rgba(255,255,255,0.3); border: 3px solid rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 900; color: white; overflow: hidden; }
+.avatar-xl img { width: 100%; height: 100%; object-fit: cover; }
+.badge-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: var(--bg); margin-bottom: 8px; }
+.badge-icon-sm { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.input-icon-group { position: relative; }
+.input-icon-group .form-control { padding-left: 44px; }
+.input-icon-group .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; z-index: 1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+
+<!-- Profile Hero -->
+<div class="profile-hero mb-4 fade-in-up">
+  <div class="row align-items-center g-4">
+    <div class="col-auto">
+      <div class="avatar-upload">
+        <div class="avatar-xl">
+          {% if current_user.avatar and current_user.avatar != 'default_avatar.png' %}
+            <img src="{{ url_for('static', filename='uploads/avatars/' ~ current_user.avatar) }}" alt="Avatar">
+          {% else %}
+            {{ current_user.username[0].upper() }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <h3 class="fw-black text-white mb-1">{{ current_user.username }}</h3>
+      <p class="mb-2" style="opacity:0.8;">{{ current_user.email }}</p>
+      {% if current_user.bio %}
+      <p class="mb-3" style="opacity:0.75;font-size:0.9rem;">{{ current_user.bio }}</p>
+      {% endif %}
+      <div class="d-flex flex-wrap gap-2">
+        <span class="badge rounded-pill px-3 py-2" style="background:rgba(255,255,255,0.2);">
+          <i class="fa-solid fa-layer-group me-1"></i>{{ current_user.get_level_name() }}
+        </span>
+        <span class="badge rounded-pill px-3 py-2" style="background:rgba(255,255,255,0.2);">
+          <i class="fa-solid fa-bolt me-1"></i>{{ current_user.xp }} XP
+        </span>
+        <span class="badge rounded-pill px-3 py-2" style="background:rgba(255,255,255,0.2);">
+          <i class="fa-solid fa-fire me-1"></i>{{ current_user.current_streak }} day streak
+        </span>
+        <span class="badge rounded-pill px-3 py-2" style="background:rgba(255,255,255,0.2);">
+          <i class="fa-solid fa-award me-1"></i>{{ current_user.badges.count() }} badges
+        </span>
+      </div>
+    </div>
+    <div class="col-auto d-none d-md-block">
+      <p class="text-white small mb-1" style="opacity:0.7;">Member since</p>
+      <p class="text-white fw-bold mb-0">{{ current_user.created_at.strftime('%B %Y') }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left: Edit Profile + Change Password -->
+  <div class="col-lg-7">
+
+    <!-- Edit Profile -->
+    <div class="card border-0 p-4 mb-4 fade-in-up">
+      <h5 class="fw-bold mb-4"><i class="fa-solid fa-user-pen me-2 text-primary"></i>Edit Profile</h5>
+      <form method="POST" action="{{ url_for('user.profile') }}" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <input type="hidden" name="update_profile" value="1">
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Profile Photo</label>
+          {{ form.avatar(class="form-control", id="avatarInput", accept="image/*") }}
+          <p class="text-muted mt-1 mb-0" style="font-size:0.75rem;">JPG, PNG, GIF or WebP. Max 2 MB.</p>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Username</label>
+          <div class="input-icon-group">
+            <i class="fa-solid fa-user input-icon"></i>
+            {{ form.username(class="form-control form-control-lg" + (" is-invalid" if form.username.errors else "")) }}
+            {% if form.username.errors %}<div class="invalid-feedback">{{ form.username.errors[0] }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Email Address</label>
+          <div class="input-icon-group">
+            <i class="fa-solid fa-envelope input-icon"></i>
+            {{ form.email(class="form-control form-control-lg" + (" is-invalid" if form.email.errors else "")) }}
+            {% if form.email.errors %}<div class="invalid-feedback">{{ form.email.errors[0] }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Bio <span class="text-muted fw-normal">(optional)</span></label>
+          {{ form.bio(class="form-control", rows=3, placeholder="Tell us a little about yourself...") }}
+        </div>
+
+        <button type="submit" class="btn btn-gradient rounded-pill px-5 fw-bold">
+          <i class="fa-solid fa-floppy-disk me-2"></i>Save Changes
+        </button>
+      </form>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card border-0 p-4 fade-in-up">
+      <h5 class="fw-bold mb-4"><i class="fa-solid fa-lock me-2 text-danger"></i>Change Password</h5>
+      <form method="POST" action="{{ url_for('user.change_password') }}" novalidate>
+        {{ pw_form.hidden_tag() }}
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Current Password</label>
+          <div class="input-icon-group">
+            <i class="fa-solid fa-lock input-icon"></i>
+            {{ pw_form.current_password(class="form-control form-control-lg" + (" is-invalid" if pw_form.current_password.errors else ""), placeholder="Enter current password", id="curPw") }}
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3 text-muted" style="z-index:5;" onclick="togglePw('curPw',this)"><i class="fa-solid fa-eye"></i></button>
+            {% if pw_form.current_password.errors %}<div class="invalid-feedback">{{ pw_form.current_password.errors[0] }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">New Password</label>
+          <div class="input-icon-group">
+            <i class="fa-solid fa-lock input-icon"></i>
+            {{ pw_form.new_password(class="form-control form-control-lg" + (" is-invalid" if pw_form.new_password.errors else ""), placeholder="Min 6 characters", id="newPw") }}
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3 text-muted" style="z-index:5;" onclick="togglePw('newPw',this)"><i class="fa-solid fa-eye"></i></button>
+            {% if pw_form.new_password.errors %}<div class="invalid-feedback">{{ pw_form.new_password.errors[0] }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Confirm New Password</label>
+          <div class="input-icon-group">
+            <i class="fa-solid fa-lock input-icon"></i>
+            {{ pw_form.confirm_password(class="form-control form-control-lg" + (" is-invalid" if pw_form.confirm_password.errors else ""), placeholder="Repeat new password", id="cfPw") }}
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3 text-muted" style="z-index:5;" onclick="togglePw('cfPw',this)"><i class="fa-solid fa-eye"></i></button>
+            {% if pw_form.confirm_password.errors %}<div class="invalid-feedback">{{ pw_form.confirm_password.errors[0] }}</div>{% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-outline-danger rounded-pill px-5 fw-bold">
+          <i class="fa-solid fa-key me-2"></i>Change Password
+        </button>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- Right: Stats + Badges -->
+  <div class="col-lg-5">
+
+    <!-- Stats -->
+    <div class="card border-0 p-4 mb-4 fade-in-up">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-bar me-2 text-primary"></i>My Stats</h5>
+      {% for icon, color, label, val in [
+        ('fa-bolt','#f59e0b','Total XP', current_user.xp),
+        ('fa-layer-group','#6366f1','Level', current_user.get_level_name()),
+        ('fa-fire','#ef4444','Current Streak', current_user.current_streak|string ~ ' days'),
+        ('fa-trophy','#a855f7','Longest Streak', current_user.longest_streak|string ~ ' days'),
+        ('fa-check-double','#10b981','Habits Active', current_user.habits.filter_by(is_active=True).count()),
+        ('fa-award','#0ea5e9','Badges Earned', current_user.badges.count())
+      ] %}
+      <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+        <div style="width:34px;height:34px;border-radius:10px;background:{{ color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid {{ icon }}" style="color:{{ color }};font-size:0.85rem;"></i>
+        </div>
+        <span class="text-muted small flex-grow-1">{{ label }}</span>
+        <span class="fw-bold small">{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Badges -->
+    <div class="card border-0 p-4 fade-in-up">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-award me-2 text-warning"></i>Achievements</h5>
+      {% set all_badges = current_user.badges.all() %}
+      {% if all_badges %}
+        {% for ub in all_badges %}
+        <div class="badge-item">
+          <div class="badge-icon-sm" style="background:{{ ub.badge.color }}20;">
+            <i class="fa-solid {{ ub.badge.icon }}" style="color:{{ ub.badge.color }};"></i>
+          </div>
+          <div class="flex-grow-1">
+            <p class="fw-semibold mb-0 small">{{ ub.badge.name }}</p>
+            <p class="text-muted mb-0" style="font-size:0.72rem;">{{ ub.badge.description }}</p>
+          </div>
+          <span class="text-muted" style="font-size:0.65rem;">{{ ub.earned_at.strftime('%b %d') }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-3">
+          <i class="fa-solid fa-award text-muted" style="font-size:2rem;opacity:0.3;"></i>
+          <p class="text-muted small mt-2 mb-0">No badges yet. Keep completing habits!</p>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePw(id, btn) {
+  const el = document.getElementById(id);
+  const icon = btn.querySelector('i');
+  el.type = el.type === 'password' ? 'text' : 'password';
+  icon.className = el.type === 'password' ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+}
+</script>
+{% endblock %}

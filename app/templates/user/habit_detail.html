@@ -1,0 +1,953 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}{{ habit.title }} — Habit Calendar{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Hero header ──────────────────────────────────────────────────── */
+.detail-hero {
+  background: var(--gradient-primary);
+  border-radius: 20px;
+  padding: 1.75rem 2rem;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.detail-hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 220px; height: 220px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.07);
+  pointer-events: none;
+}
+.detail-hero::after {
+  content: '';
+  position: absolute;
+  bottom: -40px; left: 20%;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.04);
+  pointer-events: none;
+}
+
+/* ── Progress bar ─────────────────────────────────────────────────── */
+.prog-bar-wrap { height: 10px; border-radius: 99px; background: rgba(255,255,255,.25); overflow: hidden; }
+.prog-bar-fill { height: 100%; border-radius: 99px; background: #fff; transition: width .6s ease; }
+
+/* ── Stat chips ───────────────────────────────────────────────────── */
+.stat-chip {
+  background: rgba(255,255,255,.15);
+  border-radius: 10px;
+  padding: 10px 16px;
+  text-align: center;
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255,255,255,.2);
+  min-width: 80px;
+  flex: 1;
+}
+
+/* ── Progress summary card ────────────────────────────────────────── */
+.progress-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.progress-dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ── Calendar grid ────────────────────────────────────────────────── */
+.hcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.hcal-day-hdr {
+  text-align: center;
+  font-size: .68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 6px 0;
+  letter-spacing: .03em;
+}
+
+/* Base cell */
+.hcal-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: .82rem;
+  font-weight: 600;
+  border: 2px solid transparent;
+  transition: transform .15s, box-shadow .15s, background .15s;
+  position: relative;
+  user-select: none;
+  cursor: default;
+  background: var(--bg);
+}
+.hcal-cell .day-num   { line-height: 1; }
+.hcal-cell .day-icon  { font-size: .6rem; margin-top: 2px; opacity: .85; }
+
+/* Empty filler */
+.hcal-cell.empty { background: transparent; pointer-events: none; }
+
+/* Outside habit date range */
+.hcal-cell.disabled {
+  background: var(--surface);
+  color: var(--border);
+  opacity: .35;
+  pointer-events: none;
+}
+
+/* Not scheduled (weekday mismatch) */
+.hcal-cell.not_scheduled {
+  opacity: .25;
+  pointer-events: none;
+  background: var(--surface);
+}
+
+/* ── Upcoming — not yet due, cannot complete ──────────────────────── */
+.hcal-cell.upcoming {
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;          /* clickable to show info */
+}
+.hcal-cell.upcoming:hover {
+  border-color: #94a3b8;
+  background: rgba(148,163,184,.1);
+}
+
+/* ── Pending — scheduled but not yet completed ────────────────────── */
+.hcal-cell.pending {
+  border-color: #f59e0b;
+  background: rgba(245,158,11,.08);
+  color: #92400e;
+  cursor: pointer;
+}
+.hcal-cell.pending:hover {
+  background: rgba(245,158,11,.2);
+  transform: scale(1.07);
+  box-shadow: 0 4px 14px rgba(245,158,11,.3);
+}
+[data-theme="dark"] .hcal-cell.pending { color: #fbbf24; background: rgba(245,158,11,.12); }
+
+/* ── Completed ────────────────────────────────────────────────────── */
+.hcal-cell.completed {
+  border-color: #22c55e;
+  background: #dcfce7;
+  color: #15803d;
+  cursor: pointer;
+}
+.hcal-cell.completed:hover {
+  background: #bbf7d0;
+  transform: scale(1.07);
+  box-shadow: 0 4px 14px rgba(34,197,94,.3);
+}
+[data-theme="dark"] .hcal-cell.completed { background: #14532d; color: #bbf7d0; border-color: #16a34a; }
+
+/* Today ring */
+.hcal-cell.is-today {
+  box-shadow: 0 0 0 3px var(--primary) !important;
+}
+
+/* ── Legend ───────────────────────────────────────────────────────── */
+.legend-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: .78rem; }
+.legend-swatch {
+  width: 14px; height: 14px; border-radius: 4px;
+  flex-shrink: 0; border: 2px solid transparent;
+}
+
+/* ── Day detail panel ─────────────────────────────────────────────── */
+.day-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem;
+  min-height: 110px;
+  transition: border-color .2s;
+}
+.day-panel.has-content { border-color: var(--primary); }
+
+/* ── Month jump buttons ───────────────────────────────────────────── */
+.month-jump-btn.active-month {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media (max-width: 576px) {
+  .hcal-cell { font-size: .68rem; border-radius: 7px; }
+  .stat-chip  { min-width: 55px; padding: 8px 10px; }
+  .detail-hero { padding: 1.25rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item">
+      <a href="{{ url_for('user.habits') }}" class="text-decoration-none text-muted">
+        <i class="fa-solid fa-chevron-left me-1" style="font-size:.75rem;"></i>My Habits
+      </a>
+    </li>
+    <li class="breadcrumb-item active fw-semibold">{{ habit.title }}</li>
+  </ol>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     HERO HEADER
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="detail-hero mb-4">
+  <div class="row align-items-center g-3">
+
+    <!-- Left: title + meta + progress -->
+    <div class="col-lg-8">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        {% if habit.category %}
+        <div style="width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.18);
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid {{ habit.category.icon }}" style="font-size:1.2rem;"></i>
+        </div>
+        {% endif %}
+        <div>
+          <h3 class="fw-black mb-0">{{ habit.title }}</h3>
+          {% if habit.description %}
+          <p class="mb-0 small" style="opacity:.85;">{{ habit.description }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Badges: date range, frequency, XP -->
+      <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+        {% if habit.start_date %}
+        <span class="badge rounded-pill px-3 py-1 fw-semibold"
+              style="background:rgba(255,255,255,.2);font-size:.78rem;">
+          <i class="fa-solid fa-calendar me-1"></i>
+          {{ effective_start.strftime('%b %d, %Y') }}
+          {% if habit.end_date %} → {{ habit.end_date.strftime('%b %d, %Y') }}
+          {% else %} onwards{% endif %}
+        </span>
+        {% endif %}
+        <span class="badge rounded-pill px-3 py-1 fw-semibold"
+              style="background:rgba(255,255,255,.2);font-size:.78rem;">
+          <i class="fa-solid fa-rotate me-1"></i>
+          {{ habit.frequency | capitalize }}
+          {% if habit.frequency == 'weekdays' and habit.weekdays %}
+            ({% for wd in habit.weekdays.split(',') %}{{ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][wd|int] }}{% if not loop.last %},{% endif %}{% endfor %})
+          {% endif %}
+        </span>
+        <span class="badge rounded-pill px-3 py-1 fw-semibold"
+              style="background:rgba(255,255,255,.2);font-size:.78rem;">
+          <i class="fa-solid fa-bolt me-1"></i>+{{ habit.xp_reward }} XP / day
+        </span>
+        {% if habit.category %}
+        <span class="badge rounded-pill px-3 py-1 fw-semibold"
+              style="background:rgba(255,255,255,.2);font-size:.78rem;">
+          {{ habit.category.name }}
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- Progress bar -->
+      <div class="prog-bar-wrap mb-1" style="max-width:420px;">
+        <div class="prog-bar-fill" id="heroProg" style="width:{{ completion_pct }}%;"></div>
+      </div>
+      <p class="mb-0 small" style="opacity:.88;">
+        <strong id="heroCompleted">{{ completed_count }}</strong> /
+        <strong id="heroTotal">{{ total_scheduled }}</strong>
+        eligible days completed —
+        <strong id="heroPct">{{ completion_pct }}%</strong>
+      </p>
+    </div>
+
+    <!-- Right: stat chips -->
+    <div class="col-lg-4">
+      <div class="d-flex gap-2 justify-content-lg-end flex-wrap">
+        <div class="stat-chip">
+          <p class="fw-black mb-0 fs-5" id="chipCompleted">{{ completed_count }}</p>
+          <p class="mb-0" style="font-size:.68rem;opacity:.85;">Done</p>
+        </div>
+        <div class="stat-chip">
+          <p class="fw-black mb-0 fs-5" id="chipPending" style="color:#fde68a;">{{ missed_count }}</p>
+          <p class="mb-0" style="font-size:.68rem;opacity:.85;">Pending</p>
+        </div>
+        <div class="stat-chip">
+          <p class="fw-black mb-0 fs-5" id="chipUpcoming">{{ upcoming_count }}</p>
+          <p class="mb-0" style="font-size:.68rem;opacity:.85;">Upcoming</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     MAIN LAYOUT  — calendar  |  side panel
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="row g-4">
+
+  <!-- ── LEFT: calendar ──────────────────────────────────────────── -->
+  <div class="col-lg-8">
+    <div class="card border-0 p-3 p-md-4">
+
+      <!-- Month navigation -->
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <button class="btn btn-outline-secondary rounded-pill px-3"
+                id="prevMonthBtn" aria-label="Previous month">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <h5 class="fw-black mb-0" id="calMonthTitle">Loading…</h5>
+        <button class="btn btn-outline-secondary rounded-pill px-3"
+                id="nextMonthBtn" aria-label="Next month">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <!-- Day-of-week headers -->
+      <div class="hcal-grid mb-1">
+        {% for d in ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] %}
+        <div class="hcal-day-hdr">{{ d }}</div>
+        {% endfor %}
+      </div>
+
+      <!-- Calendar cells — rendered by JS -->
+      <div class="hcal-grid" id="habitCalGrid"></div>
+
+      <!-- Loading spinner -->
+      <div id="calLoading" class="text-center py-4 text-muted small d-none">
+        <i class="fa-solid fa-spinner fa-spin me-1"></i>Loading calendar…
+      </div>
+
+      <!-- Legend -->
+      <div class="legend-row pt-3 mt-3 border-top">
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:#dcfce7;border-color:#22c55e;"></div>
+          <span>Completed</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:rgba(245,158,11,.12);border-color:#f59e0b;"></div>
+          <span>Pending</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:var(--surface);border-color:var(--border);"></div>
+          <span>Upcoming</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:var(--surface);opacity:.35;border-color:var(--border);"></div>
+          <span>Outside range</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-swatch" style="border:3px solid var(--primary);background:transparent;"></div>
+          <span>Today</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Progress Summary ─────────────────────────────────────── -->
+    <div class="card border-0 p-3 p-md-4 mt-4">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-chart-pie me-2 text-primary"></i>Progress Summary
+      </h6>
+      <div class="row g-2">
+        <div class="col-6 col-md-3">
+          <div class="progress-summary-item">
+            <div class="progress-dot" style="background:var(--text-muted);"></div>
+            <div>
+              <p class="fw-bold mb-0 fs-6" id="summTotal">{{ total_scheduled + upcoming_count }}</p>
+              <p class="text-muted mb-0" style="font-size:.7rem;">Total days</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="progress-summary-item">
+            <div class="progress-dot" style="background:#22c55e;"></div>
+            <div>
+              <p class="fw-bold mb-0 fs-6" id="summCompleted">{{ completed_count }}</p>
+              <p class="text-muted mb-0" style="font-size:.7rem;">Completed</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="progress-summary-item">
+            <div class="progress-dot" style="background:#f59e0b;"></div>
+            <div>
+              <p class="fw-bold mb-0 fs-6" id="summPending">{{ missed_count }}</p>
+              <p class="text-muted mb-0" style="font-size:.7rem;">Pending past</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="progress-summary-item">
+            <div class="progress-dot" style="background:#94a3b8;"></div>
+            <div>
+              <p class="fw-bold mb-0 fs-6" id="summUpcoming">{{ upcoming_count }}</p>
+              <p class="text-muted mb-0" style="font-size:.7rem;">Upcoming</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 p-3 rounded-3" style="background:var(--bg);">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="text-muted small fw-semibold">Completion rate</span>
+          <span class="fw-bold" id="summPct">{{ completion_pct }}%</span>
+        </div>
+        <div class="progress" style="height:8px;border-radius:99px;">
+          <div class="progress-bar" role="progressbar"
+               id="summBar"
+               style="width:{{ completion_pct }}%;background:var(--gradient-success);border-radius:99px;"
+               aria-valuenow="{{ completion_pct }}" aria-valuemin="0" aria-valuemax="100">
+          </div>
+        </div>
+        <p class="text-muted small mb-0 mt-2">
+          Based on <strong id="summEligible">{{ total_scheduled }}</strong> eligible days
+          (completed + pending past). Future dates are not counted.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: side panel + actions ────────────────────────────── -->
+  <div class="col-lg-4">
+
+    <!-- Day detail panel -->
+    <div class="day-panel mb-3" id="dayDetailPanel">
+      <div class="text-center py-2">
+        <i class="fa-solid fa-calendar-day text-muted mb-2" style="font-size:1.5rem;opacity:.4;"></i>
+        <p class="fw-semibold text-muted small mb-0">Select a day</p>
+        <p class="text-muted mb-0" style="font-size:.75rem;">
+          Click any scheduled date to view details or mark it complete.
+        </p>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card border-0 p-3 p-md-4 mb-3">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-bolt me-2 text-warning"></i>Quick Actions
+      </h6>
+      <div class="d-flex flex-column gap-2">
+        <a href="{{ url_for('user.edit_habit', habit_id=habit.id) }}"
+           class="btn btn-outline-primary rounded-pill btn-sm fw-semibold">
+          <i class="fa-solid fa-pen me-2"></i>Edit Habit
+        </a>
+        <a href="{{ url_for('user.habits') }}"
+           class="btn btn-outline-secondary rounded-pill btn-sm fw-semibold">
+          <i class="fa-solid fa-arrow-left me-2"></i>Back to My Habits
+        </a>
+      </div>
+    </div>
+
+    <!-- Month jump (multi-month habits) -->
+    {% if months|length > 1 %}
+    <div class="card border-0 p-3 p-md-4">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-calendar me-2 text-primary"></i>Jump to Month
+      </h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% set mnames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+        {% for y, m in months %}
+        <button class="btn btn-sm btn-outline-primary rounded-pill fw-semibold month-jump-btn
+                        {{ 'active-month' if (y, m) == default_month else '' }}"
+                data-year="{{ y }}" data-month="{{ m }}">
+          {{ mnames[m-1] }} {{ y }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     MODALS
+     ═════════════════════════════════════════════════════════════= -->
+
+<!-- Complete (with optional note) -->
+<div class="modal fade" id="noteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">
+          <i class="fa-solid fa-circle-check me-2 text-success"></i>Mark as Completed
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="p-3 rounded-3 mb-3" style="background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);">
+          <p class="text-muted small mb-1">Marking complete for:</p>
+          <p class="fw-bold mb-0" id="noteModalDate">—</p>
+        </div>
+        <label class="form-label fw-semibold small">
+          Add a note <span class="text-muted fw-normal">(optional)</span>
+        </label>
+        <input type="text" class="form-control rounded-3" id="noteInput"
+               placeholder="e.g. Read for 30 minutes, felt great!" maxlength="255">
+        <div class="d-flex align-items-center gap-2 mt-3 p-2 rounded-3"
+             style="background:rgba(245,158,11,.08);">
+          <i class="fa-solid fa-bolt text-warning"></i>
+          <span class="small fw-semibold" style="color:#d97706;">
+            +{{ habit.xp_reward }} XP will be awarded
+          </span>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary rounded-pill px-4"
+                data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-gradient rounded-pill px-5 fw-bold"
+                id="confirmCompleteBtn">
+          <i class="fa-solid fa-check me-2"></i>Mark Complete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Undo completion -->
+<div class="modal fade" id="undoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">
+          <i class="fa-solid fa-rotate-left me-2 text-warning"></i>Undo Completion
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="p-3 rounded-3 mb-3" style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);">
+          <p class="text-muted small mb-1">Undoing completion for:</p>
+          <p class="fw-bold mb-0" id="undoModalDate">—</p>
+        </div>
+        <div id="undoModalNote" class="text-muted small mb-3"></div>
+        <div class="alert alert-warning rounded-3 py-2 small mb-0">
+          <i class="fa-solid fa-triangle-exclamation me-1"></i>
+          This will deduct <strong id="undoXP">0</strong> XP from your total and mark the day as Pending.
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary rounded-pill px-4"
+                data-bs-dismiss="modal">Keep it</button>
+        <button type="button" class="btn btn-warning rounded-pill px-5 fw-bold text-white"
+                id="confirmUndoBtn">
+          <i class="fa-solid fa-rotate-left me-2"></i>Undo Completion
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Constants ──────────────────────────────────────────────────── */
+const HABIT_ID  = {{ habit.id }};
+const CSRF      = document.querySelector('meta[name="csrf-token"]')?.content || '';
+const TODAY_STR = '{{ today.isoformat() }}';
+const START_STR = '{{ effective_start.isoformat() }}';
+const END_STR   = '{{ effective_end.isoformat() }}';
+const MONTHS    = {{ months | tojson }};  // [[year, month], ...]
+const MONTH_NAMES = ['January','February','March','April','May','June',
+                     'July','August','September','October','November','December'];
+const XP_REWARD = {{ habit.xp_reward }};
+
+/* ── State ──────────────────────────────────────────────────────── */
+let curYear     = {{ default_month[0] }};
+let curMonth    = {{ default_month[1] }};
+let monthCache  = {};   // { "YYYY-MM": { "YYYY-MM-DD": {status, note, xp, ...} } }
+let pendingDate = null;
+
+/* ── Boot ───────────────────────────────────────────────────────── */
+loadMonth(curYear, curMonth);
+wireMonthJumpButtons();
+
+document.getElementById('prevMonthBtn').addEventListener('click', () => {
+  if (!canGoBack()) return;
+  curMonth--;
+  if (curMonth < 1) { curMonth = 12; curYear--; }
+  loadMonth(curYear, curMonth);
+});
+document.getElementById('nextMonthBtn').addEventListener('click', () => {
+  if (!canGoForward()) return;
+  curMonth++;
+  if (curMonth > 12) { curMonth = 1; curYear++; }
+  loadMonth(curYear, curMonth);
+});
+
+/* ── Navigation guards ──────────────────────────────────────────── */
+function canGoBack() {
+  if (!MONTHS.length) return false;
+  return !(curYear === MONTHS[0][0] && curMonth === MONTHS[0][1]);
+}
+function canGoForward() {
+  if (!MONTHS.length) return false;
+  const last = MONTHS[MONTHS.length - 1];
+  return !(curYear === last[0] && curMonth === last[1]);
+}
+function updateNavButtons() {
+  document.getElementById('prevMonthBtn').disabled = !canGoBack();
+  document.getElementById('nextMonthBtn').disabled = !canGoForward();
+}
+
+function wireMonthJumpButtons() {
+  document.querySelectorAll('.month-jump-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      curYear  = parseInt(btn.dataset.year);
+      curMonth = parseInt(btn.dataset.month);
+      loadMonth(curYear, curMonth);
+      // Highlight active month
+      document.querySelectorAll('.month-jump-btn').forEach(b => b.classList.remove('active-month'));
+      btn.classList.add('active-month');
+    });
+  });
+}
+
+/* ── Fetch month data ───────────────────────────────────────────── */
+function loadMonth(year, month) {
+  const key = `${year}-${String(month).padStart(2,'0')}`;
+  document.getElementById('calMonthTitle').textContent = `${MONTH_NAMES[month - 1]} ${year}`;
+  updateNavButtons();
+
+  if (monthCache[key]) {
+    renderMonth(year, month, monthCache[key]);
+    return;
+  }
+
+  document.getElementById('calLoading').classList.remove('d-none');
+  document.getElementById('habitCalGrid').innerHTML = '';
+
+  fetch(`/user/habits/${HABIT_ID}/calendar-data?year=${year}&month=${month}`, {
+    headers: { 'Accept': 'application/json' }
+  })
+  .then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  })
+  .then(data => {
+    monthCache[key] = data.days;
+    renderMonth(year, month, data.days);
+  })
+  .catch(() => {
+    document.getElementById('calLoading').textContent = 'Failed to load. Please refresh the page.';
+  })
+  .finally(() => {
+    document.getElementById('calLoading').classList.add('d-none');
+  });
+}
+
+/* ── Render a month ─────────────────────────────────────────────── */
+function renderMonth(year, month, days) {
+  const grid       = document.getElementById('habitCalGrid');
+  const firstDay   = new Date(year, month - 1, 1).getDay();  // 0=Sun
+  const daysInM    = new Date(year, month, 0).getDate();
+  grid.innerHTML   = '';
+
+  // Filler cells for days before the 1st
+  for (let i = 0; i < firstDay; i++) {
+    const el = document.createElement('div');
+    el.className = 'hcal-cell empty';
+    grid.appendChild(el);
+  }
+
+  for (let d = 1; d <= daysInM; d++) {
+    const mm      = String(month).padStart(2, '0');
+    const dd      = String(d).padStart(2, '0');
+    const dateStr = `${year}-${mm}-${dd}`;
+    const info    = days[dateStr] || { status: 'disabled', in_range: false };
+    const status  = info.status;
+
+    const cell = document.createElement('div');
+    cell.className = `hcal-cell ${status}`;
+    if (dateStr === TODAY_STR) cell.classList.add('is-today');
+    cell.dataset.date   = dateStr;
+    cell.dataset.status = status;
+
+    // Day number
+    const numSpan = document.createElement('span');
+    numSpan.className = 'day-num';
+    numSpan.textContent = d;
+    cell.appendChild(numSpan);
+
+    // Status icon
+    const iconMap = {
+      completed: { cls: 'fa-check',         style: '' },
+      pending:   { cls: 'fa-clock',         style: 'color:#d97706;' },
+      upcoming:  { cls: 'fa-chevron-right', style: 'color:#94a3b8;' },
+    };
+    if (iconMap[status]) {
+      const ico = document.createElement('i');
+      ico.className = `fa-solid ${iconMap[status].cls} day-icon`;
+      ico.setAttribute('style', iconMap[status].style);
+      cell.appendChild(ico);
+    }
+
+    // Click handlers — only for actionable / info cells
+    if (status === 'completed' || status === 'pending' || status === 'upcoming') {
+      cell.addEventListener('click', () => onCellClick(dateStr, info));
+    }
+
+    grid.appendChild(cell);
+  }
+}
+
+/* ── Cell click dispatch ────────────────────────────────────────── */
+function onCellClick(dateStr, info) {
+  const status   = info.status;
+  const dispDate = fmtDate(dateStr);
+
+  if (status === 'completed') {
+    // Open undo modal
+    document.getElementById('undoModalDate').textContent = dispDate;
+    document.getElementById('undoXP').textContent        = info.xp || 0;
+    const noteDiv = document.getElementById('undoModalNote');
+    noteDiv.textContent = info.note ? `Note: "${info.note}"` : '';
+    pendingDate = dateStr;
+    new bootstrap.Modal(document.getElementById('undoModal')).show();
+
+  } else if (status === 'pending') {
+    // Open complete modal
+    document.getElementById('noteModalDate').textContent = dispDate;
+    document.getElementById('noteInput').value           = '';
+    pendingDate = dateStr;
+    new bootstrap.Modal(document.getElementById('noteModal')).show();
+
+  } else if (status === 'upcoming') {
+    // Show info only — no completion allowed
+    showDayPanel(dateStr, info);
+  }
+}
+
+/* ── Confirm complete button ────────────────────────────────────── */
+document.getElementById('confirmCompleteBtn').addEventListener('click', () => {
+  const note = document.getElementById('noteInput').value.trim();
+  bootstrap.Modal.getInstance(document.getElementById('noteModal'))?.hide();
+  doComplete(pendingDate, note);
+});
+
+/* ── Confirm undo button ────────────────────────────────────────── */
+document.getElementById('confirmUndoBtn').addEventListener('click', () => {
+  bootstrap.Modal.getInstance(document.getElementById('undoModal'))?.hide();
+  doUndo(pendingDate);
+});
+
+/* ── POST: mark complete ────────────────────────────────────────── */
+function doComplete(dateStr, note) {
+  const btn = document.getElementById('confirmCompleteBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Saving…';
+
+  const fd = new FormData();
+  fd.append('csrf_token', CSRF);
+  fd.append('date', dateStr);
+  if (note) fd.append('note', note);
+
+  fetch(`/user/habits/${HABIT_ID}/complete`, {
+    method:  'POST',
+    headers: { 'Accept': 'application/json' },
+    body:    fd,
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      patchCache(dateStr, 'completed', note, XP_REWARD);
+      reRender();
+      adjustSummary(+1, -1);   // +1 completed, -1 pending
+      showDayPanel(dateStr, { status: 'completed', note, xp: XP_REWARD });
+      showToast(data.message, 'success');
+    } else {
+      showToast(data.message, 'warning');
+    }
+  })
+  .catch(() => showToast('Network error. Please try again.', 'danger'))
+  .finally(() => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-check me-2"></i>Mark Complete';
+  });
+}
+
+/* ── POST: undo completion ──────────────────────────────────────── */
+function doUndo(dateStr) {
+  const btn = document.getElementById('confirmUndoBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Undoing…';
+
+  const fd = new FormData();
+  fd.append('csrf_token', CSRF);
+  fd.append('date', dateStr);
+
+  fetch(`/user/habits/${HABIT_ID}/uncomplete`, {
+    method:  'POST',
+    headers: { 'Accept': 'application/json' },
+    body:    fd,
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      // Determine new status: dates > today → upcoming; ≤ today → pending
+      const newStatus = dateStr > TODAY_STR ? 'upcoming' : 'pending';
+      patchCache(dateStr, newStatus, '', 0);
+      reRender();
+      adjustSummary(-1, newStatus === 'pending' ? +1 : 0);
+      showDayPanel(dateStr, { status: newStatus, note: '', xp: 0 });
+      showToast(data.message, 'info');
+    } else {
+      showToast(data.message, 'warning');
+    }
+  })
+  .catch(() => showToast('Network error. Please try again.', 'danger'))
+  .finally(() => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-rotate-left me-2"></i>Undo Completion';
+  });
+}
+
+/* ── Cache helpers ──────────────────────────────────────────────── */
+function patchCache(dateStr, status, note, xp) {
+  const key = dateStr.slice(0, 7);
+  if (!monthCache[key]) monthCache[key] = {};
+  if (!monthCache[key][dateStr]) monthCache[key][dateStr] = {};
+  monthCache[key][dateStr].status = status;
+  monthCache[key][dateStr].note   = note;
+  monthCache[key][dateStr].xp     = xp;
+}
+
+function reRender() {
+  const key = `${curYear}-${String(curMonth).padStart(2, '0')}`;
+  if (monthCache[key]) renderMonth(curYear, curMonth, monthCache[key]);
+}
+
+/* ── Summary update ─────────────────────────────────────────────── */
+/* completedDelta: +1 or -1   pendingDelta: +1, -1, or 0 */
+function adjustSummary(completedDelta, pendingDelta) {
+  const getInt = id => parseInt(document.getElementById(id).textContent, 10) || 0;
+
+  let comp     = getInt('chipCompleted')  + completedDelta;
+  let pending  = getInt('chipPending')    + pendingDelta;
+  comp    = Math.max(0, comp);
+  pending = Math.max(0, pending);
+
+  const eligible = comp + pending;  // completed + past pending = eligible days
+  const pct      = eligible > 0 ? Math.round(comp / eligible * 100) : 0;
+
+  // Hero
+  document.getElementById('chipCompleted').textContent   = comp;
+  document.getElementById('chipPending').textContent     = pending;
+  document.getElementById('heroCompleted').textContent   = comp;
+  document.getElementById('heroPct').textContent         = pct + '%';
+  document.getElementById('heroProg').style.width        = pct + '%';
+
+  // Summary card
+  document.getElementById('summCompleted').textContent   = comp;
+  document.getElementById('summPending').textContent     = pending;
+  document.getElementById('summEligible').textContent    = eligible;
+  document.getElementById('summPct').textContent         = pct + '%';
+  const bar = document.getElementById('summBar');
+  if (bar) { bar.style.width = pct + '%'; bar.setAttribute('aria-valuenow', pct); }
+}
+
+/* ── Day detail side panel ──────────────────────────────────────── */
+const STATUS_CFG = {
+  completed: { icon: 'fa-check-circle',       color: '#16a34a', label: 'Completed',      bg: 'rgba(34,197,94,.08)'   },
+  pending:   { icon: 'fa-clock',              color: '#d97706', label: 'Pending',         bg: 'rgba(245,158,11,.08)'  },
+  upcoming:  { icon: 'fa-calendar-clock',     color: '#6366f1', label: 'Upcoming',        bg: 'rgba(99,102,241,.08)'  },
+  disabled:  { icon: 'fa-ban',               color: '#94a3b8', label: 'Outside range',   bg: 'rgba(148,163,184,.08)' },
+  not_scheduled: { icon: 'fa-minus-circle',  color: '#94a3b8', label: 'Not scheduled',   bg: 'rgba(148,163,184,.06)' },
+};
+
+function showDayPanel(dateStr, info) {
+  const panel   = document.getElementById('dayDetailPanel');
+  const cfg     = STATUS_CFG[info.status] || STATUS_CFG.disabled;
+  const dispDate = fmtDate(dateStr);
+
+  let actionHtml = '';
+  if (info.status === 'pending') {
+    actionHtml = `
+      <button class="btn btn-sm btn-success rounded-pill px-4 fw-semibold panel-complete-btn mt-2"
+              data-date="${dateStr}">
+        <i class="fa-solid fa-check me-1"></i>Mark Complete
+      </button>`;
+  } else if (info.status === 'completed') {
+    actionHtml = `
+      <button class="btn btn-sm btn-outline-warning rounded-pill px-4 fw-semibold panel-undo-btn mt-2"
+              data-date="${dateStr}" data-xp="${info.xp || 0}" data-note="${escHtml(info.note || '')}">
+        <i class="fa-solid fa-rotate-left me-1"></i>Undo Completion
+      </button>`;
+  } else if (info.status === 'upcoming') {
+    actionHtml = `
+      <div class="text-muted small mt-2">
+        <i class="fa-solid fa-clock me-1"></i>Not yet due — check back on this date.
+      </div>`;
+  }
+
+  panel.classList.add('has-content');
+  panel.innerHTML = `
+    <div style="background:${cfg.bg};border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fa-solid ${cfg.icon}" style="color:${cfg.color};font-size:1rem;"></i>
+        <div>
+          <p class="fw-bold mb-0 small">${dispDate}</p>
+          <span class="badge rounded-pill px-2 py-1 fw-semibold"
+                style="background:${cfg.color}25;color:${cfg.color};font-size:.65rem;">
+            ${cfg.label}
+          </span>
+        </div>
+      </div>
+    </div>
+    ${info.note ? `<p class="text-muted small mb-1">
+        <i class="fa-solid fa-note-sticky me-1"></i>${escHtml(info.note)}</p>` : ''}
+    ${info.xp > 0 ? `<p class="mb-2 small fw-bold" style="color:#f59e0b;">
+        <i class="fa-solid fa-bolt me-1"></i>+${info.xp} XP earned</p>` : ''}
+    ${actionHtml}
+  `;
+
+  // Wire panel action buttons
+  panel.querySelectorAll('.panel-complete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('noteModalDate').textContent = fmtDate(btn.dataset.date);
+      document.getElementById('noteInput').value          = '';
+      pendingDate = btn.dataset.date;
+      new bootstrap.Modal(document.getElementById('noteModal')).show();
+    });
+  });
+  panel.querySelectorAll('.panel-undo-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('undoModalDate').textContent = fmtDate(btn.dataset.date);
+      document.getElementById('undoXP').textContent        = btn.dataset.xp;
+      document.getElementById('undoModalNote').textContent = btn.dataset.note
+        ? `Note: "${btn.dataset.note}"` : '';
+      pendingDate = btn.dataset.date;
+      new bootstrap.Modal(document.getElementById('undoModal')).show();
+    });
+  });
+}
+
+/* ── Utility ────────────────────────────────────────────────────── */
+function fmtDate(dateStr) {
+  return new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  });
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+{% endblock %}

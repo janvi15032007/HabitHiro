@@ -1,0 +1,83 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Edit Challenge{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.challenges') }}" class="text-decoration-none text-muted">Challenges</a></li>
+    <li class="breadcrumb-item active">Edit</li>
+  </ol>
+</nav>
+
+<div style="max-width:640px;">
+  <div class="card border-0 p-4 p-md-5">
+    <h5 class="fw-bold mb-4">Edit Challenge: {{ challenge.title }}</h5>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label fw-semibold">Title *</label>
+          {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else "")) }}
+          {% if form.title.errors %}<div class="invalid-feedback">{{ form.title.errors[0] }}</div>{% endif %}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Description</label>
+          {{ form.description(class="form-control", rows=3) }}
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label fw-semibold">Challenge Type</label>
+          {{ form.challenge_type(class="form-select") }}
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Target Count</label>
+          {{ form.target_count(class="form-control") }}
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label fw-semibold">Unit</label>
+          {{ form.target_unit(class="form-select") }}
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label fw-semibold">Start Date</label>
+          {{ form.start_date(class="form-control") }}
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label fw-semibold">End Date</label>
+          {{ form.end_date(class="form-control") }}
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label fw-semibold">XP Reward</label>
+          {{ form.xp_reward(class="form-control") }}
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label fw-semibold">Icon Class</label>
+          {{ form.icon(class="form-control") }}
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label fw-semibold">Color</label>
+          {{ form.color(class="form-control form-control-color", type="color") }}
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.is_active(class="form-check-input") }}
+            <label class="form-check-label fw-semibold">Active</label>
+          </div>
+          {% if challenge.participants.count() > 0 %}
+          <p class="text-muted small mt-1">
+            <i class="fa-solid fa-info-circle me-1"></i>
+            {{ challenge.participants.count() }} user(s) have joined this challenge.
+            Deactivating will stop new joins but won't remove existing participants.
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="d-flex gap-3 mt-4">
+        <button type="submit" class="btn btn-gradient rounded-pill fw-bold px-5 flex-grow-1">
+          <i class="fa-solid fa-floppy-disk me-2"></i>Save Changes
+        </button>
+        <a href="{{ url_for('admin.challenges') }}" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

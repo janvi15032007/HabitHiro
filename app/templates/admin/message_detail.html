@@ -1,0 +1,82 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Message from {{ msg.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.messages') }}" class="text-decoration-none text-muted">Messages</a></li>
+    <li class="breadcrumb-item active">{{ msg.name }}</li>
+  </ol>
+</nav>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <!-- Original Message -->
+    <div class="card border-0 p-4 mb-4">
+      <div class="d-flex align-items-start gap-3 mb-4">
+        <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1.1rem;flex-shrink:0;">{{ msg.name[0].upper() }}</div>
+        <div class="flex-grow-1">
+          <h5 class="fw-black mb-0">{{ msg.name }}</h5>
+          <p class="text-muted small mb-0">{{ msg.email }}</p>
+          <p class="text-muted mb-0" style="font-size:0.72rem;">{{ msg.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+        </div>
+        <div>
+          {% if msg.replied_at %}<span class="badge bg-success rounded-pill">Replied</span>
+          {% elif msg.is_read %}<span class="badge bg-secondary rounded-pill">Read</span>
+          {% else %}<span class="badge bg-primary rounded-pill">New</span>{% endif %}
+        </div>
+      </div>
+      {% if msg.subject %}
+      <div class="mb-3 p-3 rounded-3" style="background:var(--bg);">
+        <p class="text-muted small mb-0 fw-semibold">Subject</p>
+        <p class="mb-0">{{ msg.subject }}</p>
+      </div>
+      {% endif %}
+      <div class="p-3 rounded-3" style="background:var(--bg);">
+        <p class="text-muted small mb-2 fw-semibold">Message</p>
+        <p class="mb-0" style="white-space:pre-wrap;line-height:1.7;">{{ msg.message }}</p>
+      </div>
+    </div>
+
+    <!-- Reply Form -->
+    {% if msg.replied_at %}
+    <div class="card border-0 p-4" style="border-left:4px solid #10b981 !important;">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-reply me-2 text-success"></i>Your Reply</h5>
+      <p style="white-space:pre-wrap;line-height:1.7;" class="text-muted mb-2">{{ msg.reply_text }}</p>
+      <p class="text-muted small mb-0"><i class="fa-solid fa-clock me-1"></i>Sent {{ msg.replied_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+    </div>
+    {% else %}
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-reply me-2 text-primary"></i>Send Reply</h5>
+      <p class="text-muted small mb-3">Replying to: <strong>{{ msg.email }}</strong></p>
+      <form method="POST" action="{{ url_for('admin.reply_message', msg_id=msg.id) }}">
+        {{ form.hidden_tag() }}
+        <div class="mb-3">{{ form.reply_text(class="form-control", rows=6, placeholder="Write your reply here...") }}</div>
+        <button type="submit" class="btn btn-gradient rounded-pill px-5 fw-bold"><i class="fa-solid fa-paper-plane me-2"></i>Save Reply</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Sidebar actions -->
+  <div class="col-lg-5">
+    <div class="card border-0 p-4 mb-3">
+      <h6 class="fw-bold mb-3">Actions</h6>
+      <div class="d-flex flex-column gap-2">
+        <a href="mailto:{{ msg.email }}" class="btn btn-outline-primary rounded-pill fw-semibold"><i class="fa-solid fa-envelope me-2"></i>Email Directly</a>
+        <form method="POST" action="{{ url_for('admin.delete_message', msg_id=msg.id) }}" onsubmit="return confirm('Delete this message?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger rounded-pill fw-semibold w-100"><i class="fa-solid fa-trash me-2"></i>Delete Message</button>
+        </form>
+        <a href="{{ url_for('admin.messages') }}" class="btn btn-outline-secondary rounded-pill fw-semibold"><i class="fa-solid fa-arrow-left me-2"></i>Back to Messages</a>
+      </div>
+    </div>
+    <div class="card border-0 p-4">
+      <h6 class="fw-bold mb-3">Sender Info</h6>
+      <div class="d-flex flex-column gap-2">
+        <div class="d-flex gap-2"><i class="fa-solid fa-user text-muted mt-1" style="font-size:0.85rem;width:16px;"></i><span class="small">{{ msg.name }}</span></div>
+        <div class="d-flex gap-2"><i class="fa-solid fa-envelope text-muted mt-1" style="font-size:0.85rem;width:16px;"></i><span class="small">{{ msg.email }}</span></div>
+        <div class="d-flex gap-2"><i class="fa-solid fa-clock text-muted mt-1" style="font-size:0.85rem;width:16px;"></i><span class="small">{{ msg.created_at.strftime('%b %d, %Y') }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

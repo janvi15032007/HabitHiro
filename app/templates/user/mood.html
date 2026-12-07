@@ -1,0 +1,134 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Mood Tracker{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Mood Tracker</h4><p class="text-muted small mb-0">Log how you feel each day</p></div>
+</div>
+
+<div class="row g-4">
+  <!-- Log today's mood -->
+  <div class="col-lg-5">
+    <div class="card border-0 p-4 mb-4">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-face-smile me-2 text-primary"></i>
+        {{ "Update Today's Mood" if today_mood else "How are you feeling today?" }}
+      </h5>
+      <form method="POST" action="{{ url_for('user.mood') }}" novalidate>
+        {{ form.hidden_tag() }}
+        <!-- Big emoji picker -->
+        <div class="row g-2 mb-3">
+          {% for val, emoji, label, color in [
+            ('great','😄','Great','#10b981'),('good','🙂','Good','#6366f1'),
+            ('okay','😐','Okay','#94a3b8'),('bad','😔','Bad','#f59e0b'),('awful','😣','Awful','#ef4444')
+          ] %}
+          <div class="col">
+            <label class="d-flex flex-column align-items-center justify-content-center p-2 rounded-3 cursor-pointer mood-pick" style="border:2px solid var(--border);background:var(--bg);transition:all .2s;min-height:70px;" id="pick_{{ val }}">
+              <input type="radio" name="mood" value="{{ val }}" class="d-none mood-pick-radio"
+                {% if (today_mood and today_mood.mood == val) or (not today_mood and val == 'okay') %}checked{% endif %}
+                data-color="{{ color }}">
+              <span style="font-size:1.6rem;">{{ emoji }}</span>
+              <span class="fw-semibold mt-1" style="font-size:.65rem;color:var(--text-muted);">{{ label }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Score (1–5)</label>
+          {{ form.mood_score(class="form-select") }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Quick Note <span class="text-muted fw-normal">(optional)</span></label>
+          {{ form.note(class="form-control", placeholder="Anything on your mind?") }}
+        </div>
+        <button type="submit" class="btn btn-gradient rounded-pill w-100 fw-bold py-2">
+          <i class="fa-solid fa-check me-2"></i>{{ 'Update Mood' if today_mood else 'Log Mood' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Chart + history -->
+  <div class="col-lg-7">
+    <div class="card border-0 p-4 mb-4">
+      <h5 class="fw-bold mb-1"><i class="fa-solid fa-chart-line me-2 text-primary"></i>7-Day Mood Trend</h5>
+      <p class="text-muted small mb-4">Your mood score over the past week</p>
+      <canvas id="moodChart" height="180"></canvas>
+    </div>
+
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-history me-2 text-primary"></i>Recent Entries</h5>
+      {% set mood_emoji = {'great':'😄','good':'🙂','okay':'😐','bad':'😔','awful':'😣'} %}
+      {% if entries %}
+        {% for e in entries[:14] %}
+        <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+          <span style="font-size:1.3rem;">{{ mood_emoji.get(e.mood,'😐') }}</span>
+          <div class="flex-grow-1">
+            <p class="fw-semibold mb-0 small">{{ e.mood|capitalize }}</p>
+            {% if e.note %}<p class="text-muted mb-0" style="font-size:.72rem;">{{ e.note }}</p>{% endif %}
+          </div>
+          <div class="text-end">
+            <span class="fw-bold small" style="color:var(--primary);">{{ e.mood_score }}/5</span>
+            <p class="text-muted mb-0" style="font-size:.68rem;">{{ e.entry_date.strftime('%b %d') }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted text-center py-3 mb-0">No mood entries yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mood picker colour highlight
+document.querySelectorAll('.mood-pick-radio').forEach(r => {
+  function refresh() {
+    document.querySelectorAll('.mood-pick-radio').forEach(rr => {
+      const lbl = document.getElementById('pick_' + rr.value);
+      if (rr.checked) {
+        lbl.style.borderColor = rr.dataset.color;
+        lbl.style.background  = rr.dataset.color + '18';
+      } else {
+        lbl.style.borderColor = 'var(--border)';
+        lbl.style.background  = 'var(--bg)';
+      }
+    });
+  }
+  r.addEventListener('change', refresh);
+  refresh();
+});
+
+// Mood line chart
+const labels = {{ labels|tojson }};
+const scores = {{ scores|tojson }};
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+new Chart(document.getElementById('moodChart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [{
+      data: scores,
+      borderColor: '#6366f1',
+      backgroundColor: 'rgba(99,102,241,.1)',
+      borderWidth: 3,
+      pointRadius: 6,
+      pointBackgroundColor: scores.map(s =>
+        s >= 4 ? '#10b981' : s >= 3 ? '#6366f1' : s >= 2 ? '#f59e0b' : '#ef4444'),
+      fill: true,
+      tension: 0.4,
+      spanGaps: true
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 0, max: 5, ticks: { stepSize: 1,
+           callback: v => ['','😣','😔','😐','🙂','😄'][v] || '' } }
+    }
+  }
+});
+</script>
+{% endblock %}

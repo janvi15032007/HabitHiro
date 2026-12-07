@@ -1,0 +1,302 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Join Challenge{% endblock %}
+
+{% block extra_css %}
+<style>
+.join-card { max-width: 700px; }
+
+/* Radio option cards */
+.habit-radio  { display: none; }
+.habit-option {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border-radius: 14px;
+  border: 2px solid var(--border); cursor: pointer;
+  transition: all .18s; margin-bottom: 8px;
+  position: relative; background: var(--surface);
+}
+.habit-radio:checked + .habit-option {
+  border-color: var(--primary);
+  background: rgba(99,102,241,.06);
+}
+.habit-option:hover { border-color: var(--primary); }
+
+/* Tier badges */
+.tier-best     { background:#22c55e20; color:#16a34a; }
+.tier-good     { background:#6366f120; color:#6366f1; }
+.tier-any      { background:#f59e0b20; color:#d97706; }
+.tier-unrelated{ background:var(--bg); color:var(--text-muted);
+                 border:1px solid var(--border); }
+.tier-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  border-radius:99px; padding:2px 9px; font-size:.67rem; font-weight:700;
+}
+
+/* "Recommended" star */
+.recommended-banner {
+  position:absolute; top:-10px; right:12px;
+  background:var(--gradient-primary); color:#fff;
+  border-radius:99px; padding:2px 10px;
+  font-size:.68rem; font-weight:700;
+}
+
+/* Logic callout */
+.logic-callout {
+  border-left:3px solid var(--primary);
+  background:rgba(99,102,241,.05);
+  border-radius:0 10px 10px 0;
+  padding:10px 14px; font-size:.8rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item">
+      <a href="{{ url_for('user.challenges') }}"
+         class="text-decoration-none text-muted">Challenges</a>
+    </li>
+    <li class="breadcrumb-item active">Join</li>
+  </ol>
+</nav>
+
+<div class="join-card">
+  <div class="card border-0 p-4 p-md-5">
+
+    <!-- Challenge header -->
+    <div class="d-flex align-items-start gap-3 mb-4 p-3 rounded-3"
+         style="background:{{ challenge.color }}12;border:1px solid {{ challenge.color }}35;">
+      <div style="width:52px;height:52px;border-radius:14px;
+                  background:{{ challenge.color }}20;display:flex;
+                  align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="fa-solid {{ challenge.icon }}"
+           style="color:{{ challenge.color }};font-size:1.4rem;"></i>
+      </div>
+      <div class="flex-grow-1">
+        <h5 class="fw-bold mb-1">{{ challenge.title }}</h5>
+        <p class="text-muted small mb-2">{{ challenge.description }}</p>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="badge rounded-pill bg-primary-subtle text-primary"
+                style="font-size:.72rem;">
+            <i class="fa-solid fa-bullseye me-1"></i>
+            Goal: {{ challenge.target_count }} {{ challenge.target_unit }}
+          </span>
+          <span class="badge rounded-pill"
+                style="background:#f59e0b20;color:#f59e0b;font-size:.72rem;">
+            <i class="fa-solid fa-bolt me-1"></i>
+            +{{ challenge.xp_reward }} XP
+          </span>
+          <span class="badge rounded-pill bg-secondary-subtle text-secondary"
+                style="font-size:.72rem;">
+            <i class="fa-solid fa-rotate me-1"></i>
+            {{ challenge.challenge_type | capitalize }}
+          </span>
+          {% if challenge.start_date or challenge.end_date %}
+          <span class="badge rounded-pill bg-secondary-subtle text-secondary"
+                style="font-size:.72rem;">
+            <i class="fa-solid fa-calendar me-1"></i>
+            {% if challenge.start_date %}{{ challenge.start_date.strftime('%b %d') }}{% endif %}
+            {% if challenge.start_date and challenge.end_date %} – {% endif %}
+            {% if challenge.end_date %}{{ challenge.end_date.strftime('%b %d, %Y') }}{% endif %}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- How this challenge works -->
+    <div class="logic-callout mb-4">
+      <p class="fw-semibold mb-1" style="color:var(--primary);">
+        <i class="fa-solid fa-lightbulb me-1"></i>How this challenge works
+      </p>
+      {% if challenge.challenge_type == 'streak' %}
+      <p class="text-muted mb-0">
+        <strong>Consecutive-day challenge.</strong>
+        Complete your chosen habit on <strong>{{ challenge.target_count }} consecutive
+        scheduled days</strong>. Missing a scheduled day resets the streak back to zero.
+        Unscheduled days (e.g. weekends for a weekday habit) are not counted as misses.
+        Progress shown is your <em>current unbroken streak</em>.
+      </p>
+      {% elif challenge.challenge_type == 'completions' and challenge.target_unit == 'weeks' %}
+      <p class="text-muted mb-0">
+        <strong>Weekly-completion challenge.</strong>
+        Complete your chosen habit at least once in
+        <strong>{{ challenge.target_count }} different calendar weeks</strong>
+        within the challenge period. Multiple completions in the same week count
+        as only one week.
+      </p>
+      {% elif challenge.challenge_type == 'completions' %}
+      <p class="text-muted mb-0">
+        <strong>Total-completions challenge.</strong>
+        Complete your chosen habit <strong>{{ challenge.target_count }} times</strong>
+        in total by the end date. Days do not need to be consecutive — every
+        separate completion counts. Completing the same habit twice on one day
+        is not possible, so you can earn at most one completion per day.
+      </p>
+      {% elif challenge.challenge_type == 'minutes' %}
+      <p class="text-muted mb-0">
+        <strong>Focus-minutes challenge.</strong>
+        Log <strong>{{ challenge.target_count }} total minutes</strong> of
+        Pomodoro focus sessions linked to your chosen habit.
+        You can split the time across as many sessions as you like.
+      </p>
+      {% else %}
+      <p class="text-muted mb-0">
+        Complete your chosen habit to make progress. Every completion within
+        the challenge window counts toward the goal.
+      </p>
+      {% endif %}
+    </div>
+
+    <!-- Habit selection form -->
+    <form method="POST"
+          action="{{ url_for('user.join_challenge', ch_id=challenge.id) }}"
+          novalidate>
+      {{ form.hidden_tag() }}
+
+      <h6 class="fw-bold mb-1">
+        <i class="fa-solid fa-link me-2 text-primary"></i>Select Your Habit
+      </h6>
+      <p class="text-muted small mb-3">
+        Habits are ranked by how well they match this challenge.
+        <span class="tier-badge tier-best">Best Match</span> habits directly
+        support the challenge goal.
+        <span class="tier-badge tier-good">Good Match</span> habits are
+        related. You can choose any habit — only completions of your
+        <em>selected</em> habit will count toward progress.
+      </p>
+
+      {% if form.habit_id.errors %}
+      <div class="alert alert-danger rounded-3 py-2 small mb-3">
+        {{ form.habit_id.errors[0] }}
+      </div>
+      {% endif %}
+
+      {% if scored_habits %}
+      <div>
+        {# Pick the first habit id as default (best score) #}
+        {% set default_id = scored_habits[0].habit.id %}
+
+        {% for item in scored_habits %}
+        {% set habit = item.habit %}
+
+        <input type="radio" name="habit_id"
+               id="habit_{{ habit.id }}" value="{{ habit.id }}"
+               class="habit-radio"
+               {% if habit.id == default_id %}checked{% endif %}>
+        <label class="habit-option" for="habit_{{ habit.id }}">
+
+          {% if loop.first and item.tier in ('best', 'good') %}
+          <span class="recommended-banner">
+            <i class="fa-solid fa-star me-1"></i>Recommended
+          </span>
+          {% endif %}
+
+          <!-- Category icon -->
+          <div style="width:38px;height:38px;border-radius:10px;
+                      background:{{ (habit.category.color if habit.category else '#6366f1') }}20;
+                      display:flex;align-items:center;justify-content:center;
+                      flex-shrink:0;margin-top:2px;">
+            <i class="fa-solid {{ habit.category.icon if habit.category else 'fa-star' }}"
+               style="color:{{ habit.category.color if habit.category else '#6366f1' }};
+                      font-size:.9rem;"></i>
+          </div>
+
+          <!-- Details -->
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+              <p class="fw-semibold mb-0 small">{{ habit.title }}</p>
+              <span class="tier-badge tier-{{ item.tier }}">
+                {% if item.tier == 'best' %}<i class="fa-solid fa-circle-check me-1"></i>{% endif %}
+                {% if item.tier == 'good' %}<i class="fa-solid fa-thumbs-up me-1"></i>{% endif %}
+                {% if item.tier == 'any'  %}<i class="fa-solid fa-check me-1"></i>{% endif %}
+                {{ item.label }}
+              </span>
+            </div>
+            <p class="text-muted mb-1" style="font-size:.72rem;">
+              <i class="fa-solid fa-rotate me-1"></i>{{ habit.frequency | capitalize }}
+              {% if habit.category %}
+              · <i class="fa-solid fa-tag me-1"></i>{{ habit.category.name }}
+              {% endif %}
+              · <i class="fa-solid fa-bolt me-1"></i>{{ habit.xp_reward }} XP/completion
+            </p>
+            <p class="mb-0"
+               style="font-size:.7rem;
+               color:{% if item.tier == 'best' %}#16a34a{% elif item.tier == 'good' %}#6366f1{% else %}var(--text-muted){% endif %};">
+              <i class="fa-solid fa-info-circle me-1"></i>{{ item.reason }}
+            </p>
+          </div>
+
+          <!-- Selection checkmark -->
+          <i class="fa-solid fa-circle-check select-check"
+             style="color:var(--text-muted);font-size:1.1rem;flex-shrink:0;margin-top:2px;"></i>
+        </label>
+        {% endfor %}
+      </div>
+
+      {% elif user_habits %}
+      {# Fallback: scored_habits not available, show all habits plainly #}
+      <div>
+        {% for habit in user_habits %}
+        <input type="radio" name="habit_id"
+               id="habit_{{ habit.id }}" value="{{ habit.id }}"
+               class="habit-radio"
+               {% if loop.first %}checked{% endif %}>
+        <label class="habit-option" for="habit_{{ habit.id }}">
+          <div class="flex-grow-1">
+            <p class="fw-semibold mb-0 small">{{ habit.title }}</p>
+            <p class="text-muted mb-0" style="font-size:.72rem;">
+              {{ habit.frequency | capitalize }}
+              {% if habit.category %} · {{ habit.category.name }}{% endif %}
+            </p>
+          </div>
+          <i class="fa-solid fa-circle-check select-check"
+             style="color:var(--text-muted);font-size:1.1rem;flex-shrink:0;"></i>
+        </label>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <div class="alert alert-warning rounded-3 mb-3">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i>
+        You have no active habits.
+        <a href="{{ url_for('user.add_habit') }}" class="alert-link">Create a habit</a>
+        or <a href="{{ url_for('user.library') }}" class="alert-link">browse the library</a>
+        to add one before joining this challenge.
+      </div>
+      {% endif %}
+
+      <div class="d-flex gap-3 mt-4">
+        {% if scored_habits or user_habits %}
+        <button type="submit"
+                class="btn btn-gradient btn-lg rounded-pill px-5 fw-bold flex-grow-1">
+          <i class="fa-solid fa-flag me-2"></i>Join Challenge
+        </button>
+        {% endif %}
+        <a href="{{ url_for('user.challenges') }}"
+           class="btn btn-outline-secondary btn-lg rounded-pill px-4">Cancel</a>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateCheckIcons() {
+  document.querySelectorAll('.habit-option .select-check').forEach(icon => {
+    icon.style.color = 'var(--text-muted)';
+  });
+  const checked = document.querySelector('.habit-radio:checked');
+  if (checked) {
+    const lbl = document.querySelector(`label[for="${checked.id}"] .select-check`);
+    if (lbl) lbl.style.color = 'var(--primary)';
+  }
+}
+document.querySelectorAll('.habit-radio').forEach(r => {
+  r.addEventListener('change', updateCheckIcons);
+});
+updateCheckIcons();
+</script>
+{% endblock %}

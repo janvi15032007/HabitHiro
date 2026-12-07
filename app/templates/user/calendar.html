@@ -1,0 +1,480 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Calendar{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Grid ─────────────────────────────────────────────── */
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.cal-day-header { text-align:center; font-size:.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; padding:6px 0; }
+.cal-cell {
+  aspect-ratio:1; border-radius:8px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; font-size:.78rem; font-weight:600;
+  cursor:pointer; position:relative; background:var(--bg); border:1px solid var(--border);
+  transition:transform .15s, box-shadow .15s; overflow:hidden;
+}
+.cal-cell.empty { background:transparent; border-color:transparent; cursor:default; pointer-events:none; }
+.cal-cell.today { border:2px solid var(--primary) !important; }
+.cal-cell:not(.empty):hover { transform:scale(1.06); z-index:2; box-shadow:0 4px 16px rgba(0,0,0,.15); }
+
+/* ── Status dot strip ─────────────────────────────────── */
+.dot-strip { display:flex; gap:2px; position:absolute; bottom:3px; flex-wrap:wrap; justify-content:center; max-width:90%; }
+.dot { width:5px; height:5px; border-radius:50%; flex-shrink:0; }
+.dot-green  { background:#22c55e; }
+.dot-red    { background:#ef4444; }
+.dot-amber  { background:#f59e0b; }
+.dot-slate  { background:#94a3b8; }
+
+/* ── Cell tint by dominant status ────────────────────── */
+.cell-all-done   { background:#dcfce7; border-color:#86efac; color:#15803d; }
+.cell-some-missed{ background:#fff7ed; border-color:#fed7aa; }
+.cell-pending    { background:#fef9c3; border-color:#fde68a; }
+.cell-upcoming   { background:var(--bg); }
+[data-theme="dark"] .cell-all-done    { background:#14532d; border-color:#166534; color:#bbf7d0; }
+[data-theme="dark"] .cell-some-missed { background:#431407; border-color:#9a3412; }
+[data-theme="dark"] .cell-pending     { background:#422006; border-color:#92400e; }
+
+/* ── Counts badge ─────────────────────────────────────── */
+.cal-count { font-size:.6rem; font-weight:800; opacity:.85; }
+
+/* ── Legend ───────────────────────────────────────────── */
+.legend-item { display:flex; align-items:center; gap:6px; font-size:.75rem; }
+.legend-dot  { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+
+/* ── Day detail panel ─────────────────────────────────── */
+.day-panel { position: relative; }
+.habit-event { display:flex; align-items:flex-start; gap:10px; padding:12px; border-radius:10px;
+  border:1px solid var(--border); background:var(--bg); cursor:pointer; transition:all .15s; }
+.habit-event:hover { background:var(--surface); transform:translateY(-1px); box-shadow:var(--shadow-sm); }
+.status-icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+/* ── Stat mini ────────────────────────────────────────── */
+.stat-mini { background:var(--bg); border-radius:12px; padding:12px 16px; border:1px solid var(--border); }
+
+/* ── Calendar sidebar scroll ─────────────────────────── */
+.cal-sidebar {
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: sticky;
+  top: 80px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.cal-sidebar::-webkit-scrollbar { width: 5px; }
+.cal-sidebar::-webkit-scrollbar-track { background: transparent; }
+.cal-sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* Day detail content scrolls inside its card with smooth scrolling */
+#dayPanelContent {
+  max-height: 380px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) var(--border);
+}
+#dayPanelContent::-webkit-scrollbar { width: 5px; }
+#dayPanelContent::-webkit-scrollbar-track { background: var(--bg); border-radius: 4px; }
+#dayPanelContent::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+
+.cal-cell.selected-day {
+  border: 2px solid var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25) !important;
+}
+
+@media (max-width:768px) {
+  .cal-cell { font-size:.65rem; }
+  .cal-sidebar { position:static; max-height:none; overflow-y:visible; }
+  #dayPanelContent { max-height:none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-black mb-0">Habit Calendar</h4>
+    <p class="text-muted small mb-0">Click any day to see detailed habit status</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- ── Calendar ───────────────────────────────────────────────── -->
+  <div class="col-lg-8">
+    <div class="card border-0 p-4">
+      <!-- Month navigation -->
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <button class="btn btn-outline-secondary rounded-pill px-3 py-1" id="prevMonth" aria-label="Previous month">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <h5 class="fw-black mb-0" id="monthTitle">Loading…</h5>
+        <button class="btn btn-outline-secondary rounded-pill px-3 py-1" id="nextMonth" aria-label="Next month">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <!-- Day headers -->
+      <div class="cal-grid mb-1">
+        {% for d in ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] %}
+        <div class="cal-day-header">{{ d }}</div>
+        {% endfor %}
+      </div>
+
+      <!-- Calendar cells (rendered by JS) -->
+      <div class="cal-grid" id="calGrid"></div>
+
+      <!-- Loading state -->
+      <div id="calLoading" class="text-center py-4 text-muted">
+        <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading…
+      </div>
+
+      <!-- Legend -->
+      <div class="d-flex flex-wrap gap-3 mt-4 pt-3 border-top">
+        <div class="legend-item"><div class="legend-dot dot-green"></div> Completed</div>
+        <div class="legend-item"><div class="legend-dot dot-red"></div> Not Completed</div>
+        <div class="legend-item"><div class="legend-dot dot-amber"></div> Pending (today)</div>
+        <div class="legend-item"><div class="legend-dot dot-slate"></div> Upcoming</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Sidebar ────────────────────────────────────────────────── -->
+  <div class="col-lg-4">
+    <div class="cal-sidebar">
+      <!-- Day Detail Panel -->
+      <div class="card border-0 p-4 mb-3 day-panel">
+        <h6 class="fw-bold mb-1" id="dayPanelTitle">
+          <i class="fa-solid fa-calendar-day me-2 text-primary"></i>Select a Day
+        </h6>
+        <p class="text-muted small mb-3" id="dayPanelSub">Click a date on the calendar</p>
+        <div id="dayPanelContent">
+          <div class="text-center text-muted py-4">
+            <i class="fa-solid fa-calendar fa-2x mb-2 opacity-25"></i>
+            <p class="small">No date selected</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Stats -->
+      <div class="card border-0 p-4 mb-3">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-bar me-2 text-primary"></i>Monthly Summary</h6>
+        <div class="d-flex flex-column gap-2">
+          <div class="stat-mini d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Days with completions</span>
+            <span class="fw-bold" id="statDaysActive">—</span>
+          </div>
+          <div class="stat-mini d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Total completions</span>
+            <span class="fw-bold" id="statTotal">—</span>
+          </div>
+          <div class="stat-mini d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Missed occurrences</span>
+            <span class="fw-bold text-danger" id="statMissed">—</span>
+          </div>
+          <div class="stat-mini d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Completion rate</span>
+            <span class="fw-bold" id="statRate" style="color:var(--primary);">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- All-time stats -->
+      <div class="card border-0 p-4 mb-3">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-fire me-2 text-danger"></i>All-Time Stats</h6>
+        <div class="d-flex flex-column gap-2">
+          <div class="stat-mini d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Current Streak</span>
+            <span class="fw-bold">🔥 {{ current_user.current_streak }} days</span>
+          </div>
+          <div class="stat-mini d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Longest Streak</span>
+            <span class="fw-bold">{{ current_user.longest_streak }} days</span>
+          </div>
+          <div class="stat-mini d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Total XP</span>
+            <span class="fw-bold" style="color:#f59e0b;">{{ current_user.xp }} XP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick links -->
+      <div class="card border-0 p-4">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-bolt me-2 text-warning"></i>Quick Links</h6>
+        <div class="d-flex flex-column gap-2">
+          <a href="{{ url_for('user.dashboard') }}" class="btn btn-outline-primary rounded-pill btn-sm fw-semibold">
+            <i class="fa-solid fa-chart-pie me-2"></i>Dashboard
+          </a>
+          <a href="{{ url_for('user.analytics') }}" class="btn btn-outline-primary rounded-pill btn-sm fw-semibold">
+            <i class="fa-solid fa-chart-line me-2"></i>Analytics
+          </a>
+          <a href="{{ url_for('user.habits') }}" class="btn btn-gradient rounded-pill btn-sm fw-semibold">
+            <i class="fa-solid fa-check-double me-2"></i>My Habits
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Habit Detail Modal -->
+<div class="modal fade" id="habitModal" tabindex="-1" aria-labelledby="habitModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="habitModalLabel">Habit Detail</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="habitModalBody">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+const STATUS_CONFIG = {
+  completed:     { dot: 'dot-green',  icon: 'fa-check',        bg: '#dcfce7', iconBg: '#16a34a', label: 'Completed'     },
+  not_completed: { dot: 'dot-red',    icon: 'fa-times',        bg: '#fee2e2', iconBg: '#dc2626', label: 'Incomplete / Missed' },
+  pending:       { dot: 'dot-amber',  icon: 'fa-clock',        bg: '#fef9c3', iconBg: '#d97706', label: 'Pending'       },
+  upcoming:      { dot: 'dot-slate',  icon: 'fa-calendar',     bg: '#f1f5f9', iconBg: '#64748b', label: 'Upcoming'      },
+};
+
+let currentYear, currentMonth;
+let calendarData = {};   // { "2026-10-01": { completed:N, missed:N, pending:N, upcoming:N, events:[...] } }
+
+// ── Initialise ──────────────────────────────────────────────────────────────
+const today = new Date();
+currentYear  = today.getFullYear();
+currentMonth = today.getMonth();   // 0-indexed
+loadMonth(currentYear, currentMonth + 1);
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  currentMonth--;
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  loadMonth(currentYear, currentMonth + 1);
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  currentMonth++;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  loadMonth(currentYear, currentMonth + 1);
+});
+
+// ── Fetch & Render ───────────────────────────────────────────────────────────
+function loadMonth(year, month) {
+  document.getElementById('calLoading').style.display = 'block';
+  document.getElementById('calGrid').innerHTML = '';
+
+  fetch(`{{ url_for("user.calendar_data") }}?year=${year}&month=${month}`)
+    .then(r => r.json())
+    .then(data => {
+      calendarData = data.days || {};
+      document.getElementById('calLoading').style.display = 'none';
+      renderCalendar(year, month - 1);
+      updateMonthStats();
+
+      // Auto-select today if current month/year, else 1st of that month
+      const todayMm = String(today.getMonth() + 1).padStart(2, '0');
+      const todayDd = String(today.getDate()).padStart(2, '0');
+      const todayStr = `${today.getFullYear()}-${todayMm}-${todayDd}`;
+      if (year === today.getFullYear() && month === (today.getMonth() + 1)) {
+        showDayDetail(todayStr);
+      } else {
+        const firstStr = `${year}-${String(month).padStart(2, '0')}-01`;
+        showDayDetail(firstStr);
+      }
+    })
+    .catch(() => {
+      document.getElementById('calLoading').style.display = 'none';
+      renderCalendar(year, month - 1);
+    });
+}
+
+function renderCalendar(year, monthIdx) {
+  document.getElementById('monthTitle').textContent = MONTHS[monthIdx] + ' ' + year;
+
+  const grid        = document.getElementById('calGrid');
+  const firstDay    = new Date(year, monthIdx, 1).getDay();
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+
+  grid.innerHTML = '';
+
+  // Empty cells before 1st
+  for (let i = 0; i < firstDay; i++) {
+    const e = document.createElement('div');
+    e.className = 'cal-cell empty';
+    grid.appendChild(e);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const mm      = String(monthIdx + 1).padStart(2, '0');
+    const dd      = String(d).padStart(2, '0');
+    const dateStr = `${year}-${mm}-${dd}`;
+    const info    = calendarData[dateStr];
+
+    const isToday = today.getFullYear() === year &&
+                    today.getMonth()    === monthIdx &&
+                    today.getDate()     === d;
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (isToday ? ' today' : '');
+    cell.setAttribute('data-date', dateStr);
+    cell.title = dateStr;
+
+    // Choose tint
+    if (info) {
+      if (info.missed > 0)       cell.classList.add('cell-some-missed');
+      else if (info.completed > 0) cell.classList.add('cell-all-done');
+      else if (info.pending > 0)   cell.classList.add('cell-pending');
+      else if (info.upcoming > 0)  cell.classList.add('cell-upcoming');
+    }
+
+    // Date number
+    const numSpan = document.createElement('span');
+    numSpan.textContent = d;
+    cell.appendChild(numSpan);
+
+    // Dot strip
+    if (info && info.total > 0) {
+      const strip = document.createElement('div');
+      strip.className = 'dot-strip';
+      const maxDots = 5;
+      const events = info.events || [];
+      events.slice(0, maxDots).forEach(ev => {
+        const cfg = STATUS_CONFIG[ev.status] || STATUS_CONFIG.upcoming;
+        const dot = document.createElement('div');
+        dot.className = `dot ${cfg.dot}`;
+        strip.appendChild(dot);
+      });
+      if (events.length > maxDots) {
+        const plus = document.createElement('span');
+        plus.className = 'cal-count';
+        plus.textContent = `+${events.length - maxDots}`;
+        strip.appendChild(plus);
+      }
+      cell.appendChild(strip);
+    }
+
+    cell.addEventListener('click', () => showDayDetail(dateStr));
+    grid.appendChild(cell);
+  }
+}
+
+// ── Monthly Stats ────────────────────────────────────────────────────────────
+function updateMonthStats() {
+  let totalCompleted = 0, totalMissed = 0, totalScheduled = 0, daysActive = 0;
+
+  Object.values(calendarData).forEach(day => {
+    totalCompleted += day.completed || 0;
+    totalMissed    += day.missed    || 0;
+    totalScheduled += (day.completed || 0) + (day.missed || 0) + (day.pending || 0);
+    if ((day.completed || 0) > 0) daysActive++;
+  });
+
+  const rate = totalScheduled > 0
+    ? Math.round((totalCompleted / totalScheduled) * 100) + '%'
+    : '—';
+
+  document.getElementById('statDaysActive').textContent = daysActive;
+  document.getElementById('statTotal').textContent      = totalCompleted;
+  document.getElementById('statMissed').textContent     = totalMissed;
+  document.getElementById('statRate').textContent       = rate;
+}
+
+// ── Day Detail Panel ─────────────────────────────────────────────────────────
+function showDayDetail(dateStr) {
+  // Highlight active calendar cell
+  document.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('selected-day'));
+  const activeCell = document.querySelector(`.cal-cell[data-date="${dateStr}"]`);
+  if (activeCell) activeCell.classList.add('selected-day');
+
+  const [y, m, d] = dateStr.split('-');
+  const display   = new Date(y, m - 1, d);
+  const opts      = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+
+  document.getElementById('dayPanelTitle').innerHTML =
+    `<i class="fa-solid fa-calendar-day me-2 text-primary"></i>${display.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  document.getElementById('dayPanelSub').textContent =
+    display.toLocaleDateString('en-US', opts);
+
+  const info    = calendarData[dateStr];
+  const content = document.getElementById('dayPanelContent');
+
+  if (!info || info.total === 0) {
+    content.innerHTML = `
+      <div class="text-center text-muted py-3">
+        <i class="fa-solid fa-calendar-xmark fa-2x mb-2 opacity-25"></i>
+        <p class="small mb-0">No habits scheduled on this day.</p>
+      </div>`;
+    return;
+  }
+
+  content.innerHTML = info.events.map(ev => {
+    const cfg = STATUS_CONFIG[ev.status] || STATUS_CONFIG.upcoming;
+    const noteHtml = ev.note
+      ? `<span class="text-muted" style="font-size:.75rem;"><i class="fa-solid fa-note-sticky me-1"></i>${escHtml(ev.note)}</span>`
+      : '';
+    const xpHtml = ev.xp > 0
+      ? `<span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.7rem;">+${ev.xp} XP</span>`
+      : '';
+
+    return `
+      <div class="habit-event mb-2" onclick="showHabitModal('${escHtml(ev.title)}','${dateStr}','${ev.status}','${escHtml(ev.note || '')}',${ev.xp})">
+        <div class="status-icon" style="background:${cfg.iconBg}20;color:${cfg.iconBg};">
+          <i class="fa-solid ${cfg.icon}" style="font-size:.85rem;"></i>
+        </div>
+        <div class="flex-grow-1 min-width-0">
+          <div class="fw-semibold small text-truncate">${escHtml(ev.title)}</div>
+          <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
+            <span class="badge rounded-pill" style="background:${cfg.iconBg}20;color:${cfg.iconBg};font-size:.7rem;">
+              ${cfg.label}
+            </span>
+            ${xpHtml}
+          </div>
+          ${noteHtml ? `<div class="mt-1">${noteHtml}</div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── Habit Modal ──────────────────────────────────────────────────────────────
+function showHabitModal(title, dateStr, status, note, xp) {
+  const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.upcoming;
+  const [y, m, d] = dateStr.split('-');
+  const dateDisp  = new Date(y, m - 1, d).toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  document.getElementById('habitModalLabel').textContent = title;
+  document.getElementById('habitModalBody').innerHTML = `
+    <table class="table table-borderless table-sm mb-0">
+      <tbody>
+        <tr><td class="text-muted" style="width:38%;">Habit</td>
+            <td class="fw-semibold">${escHtml(title)}</td></tr>
+        <tr><td class="text-muted">Scheduled Date</td>
+            <td>${dateDisp}</td></tr>
+        <tr><td class="text-muted">Status</td>
+            <td><span class="badge rounded-pill" style="background:${cfg.iconBg}20;color:${cfg.iconBg};">
+              <i class="fa-solid ${cfg.icon} me-1"></i>${cfg.label}
+            </span></td></tr>
+        ${note ? `<tr><td class="text-muted">Note</td><td>${escHtml(note)}</td></tr>` : ''}
+        ${xp > 0 ? `<tr><td class="text-muted">XP Earned</td>
+            <td><span style="color:#f59e0b;" class="fw-bold">+${xp} XP</span></td></tr>` : ''}
+      </tbody>
+    </table>`;
+  new bootstrap.Modal(document.getElementById('habitModal')).show();
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+{% endblock %}

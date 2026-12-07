@@ -1,0 +1,62 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Site Settings{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Site Settings</h4><p class="text-muted small mb-0">Configure your HabitHero platform</p></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 p-4 p-md-5">
+      <form method="POST" action="{{ url_for('admin.settings') }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:0.08em;">General</h6>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Site Name</label>
+          {{ form.site_name(class="form-control form-control-lg" + (" is-invalid" if form.site_name.errors else "")) }}
+          {% if form.site_name.errors %}<div class="invalid-feedback">{{ form.site_name.errors[0] }}</div>{% endif %}
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Footer Text</label>
+          {{ form.footer_text(class="form-control", rows=2) }}
+        </div>
+
+        <hr class="my-4">
+        <h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:0.08em;">Contact Information</h6>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Contact Email</label>
+          {{ form.contact_email(class="form-control form-control-lg" + (" is-invalid" if form.contact_email.errors else "")) }}
+          {% if form.contact_email.errors %}<div class="invalid-feedback">{{ form.contact_email.errors[0] }}</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Contact Phone</label>
+          {{ form.contact_phone(class="form-control form-control-lg") }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Address</label>
+          {{ form.contact_address(class="form-control", rows=2) }}
+        </div>
+
+        <button type="submit" class="btn btn-gradient rounded-pill px-5 fw-bold btn-lg">
+          <i class="fa-solid fa-floppy-disk me-2"></i>Save Settings
+        </button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 p-4 mb-3">
+      <h6 class="fw-bold mb-3">Current Values</h6>
+      {% for label, val in [('Site Name', setting.site_name),('Email', setting.contact_email),('Phone', setting.contact_phone)] %}
+      <div class="d-flex justify-content-between py-2 border-bottom">
+        <span class="text-muted small">{{ label }}</span>
+        <span class="small fw-semibold">{{ val or '—' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card border-0 p-4" style="border-left:4px solid #f59e0b !important;">
+      <h6 class="fw-bold mb-2"><i class="fa-solid fa-circle-info text-warning me-2"></i>Note</h6>
+      <p class="text-muted small mb-0">Changes to site name and contact info are reflected immediately across the platform footer and contact page.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

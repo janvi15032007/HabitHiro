@@ -1,0 +1,70 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('user.journal') }}" class="text-decoration-none text-muted">Journal</a></li>
+    <li class="breadcrumb-item active">{{ title }}</li>
+  </ol>
+</nav>
+<div style="max-width:720px;">
+  <div class="card border-0 p-4 p-md-5">
+    <h4 class="fw-black mb-1">{{ title }}</h4>
+    <p class="text-muted small mb-4">{{ entry.entry_date.strftime('%B %d, %Y') if entry is defined else 'Today' }}</p>
+    <form method="POST" action="{{ url_for('user.journal_edit', entry_id=entry.id) if entry is defined else url_for('user.journal_new') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Title <span class="text-muted fw-normal">(optional)</span></label>
+        {{ form.title(class="form-control form-control-lg", placeholder="Give this entry a title...") }}
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">How are you feeling? <span class="text-danger">*</span></label>
+        <div class="d-flex gap-2 flex-wrap">
+          {% for val, label in [('happy','😄 Happy'),('good','🙂 Good'),('neutral','😐 Neutral'),('sad','😔 Sad'),('stressed','😤 Stressed')] %}
+          <label class="d-flex align-items-center gap-2 px-3 py-2 rounded-pill cursor-pointer" style="border:2px solid var(--border);background:var(--surface);transition:all .2s;" id="moodLabel_{{ val }}">
+            <input type="radio" name="mood" value="{{ val }}" class="d-none mood-radio" {% if (form.mood.data or 'neutral') == val %}checked{% endif %}>
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Journal Entry <span class="text-danger">*</span></label>
+        {{ form.content(class="form-control" + (" is-invalid" if form.content.errors else ""), rows=8, placeholder="What's on your mind today? Reflect on your habits, goals, and how you're feeling...") }}
+        {% if form.content.errors %}<div class="invalid-feedback">{{ form.content.errors[0] }}</div>{% endif %}
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">Tags <span class="text-muted fw-normal">(comma separated)</span></label>
+        {{ form.tags(class="form-control", placeholder="e.g. workout, morning, productive") }}
+      </div>
+      <div class="d-flex gap-3">
+        <button type="submit" class="btn btn-gradient rounded-pill px-5 fw-bold flex-grow-1">
+          <i class="fa-solid fa-floppy-disk me-2"></i>{{ 'Update Entry' if entry is defined else 'Save Entry' }}
+        </button>
+        <a href="{{ url_for('user.journal') }}" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelectorAll('.mood-radio').forEach(radio => {
+  const colors = {happy:'#10b981',good:'#6366f1',neutral:'#94a3b8',sad:'#f59e0b',stressed:'#ef4444'};
+  function update() {
+    document.querySelectorAll('.mood-radio').forEach(r => {
+      const lbl = document.getElementById('moodLabel_' + r.value);
+      if (r.checked) {
+        lbl.style.borderColor = colors[r.value] || '#6366f1';
+        lbl.style.background  = (colors[r.value] || '#6366f1') + '15';
+      } else {
+        lbl.style.borderColor = 'var(--border)';
+        lbl.style.background  = 'var(--surface)';
+      }
+    });
+  }
+  radio.addEventListener('change', update);
+  update();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,161 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Journal — {{ entry.user.username }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item">
+      <a href="{{ url_for('admin.journals') }}" class="text-decoration-none text-muted">Journals</a>
+    </li>
+    <li class="breadcrumb-item active">{{ entry.user.username }} — {{ entry.entry_date.strftime('%b %d, %Y') }}</li>
+  </ol>
+</nav>
+
+{% set mood_emoji = {'happy':'😄','good':'🙂','neutral':'😐','sad':'😔','stressed':'😤'} %}
+{% set mood_color = {'happy':'#10b981','good':'#6366f1','neutral':'#94a3b8','sad':'#f59e0b','stressed':'#ef4444'} %}
+
+<div class="row g-4">
+  <!-- Full entry -->
+  <div class="col-lg-8">
+    <div class="card border-0 p-4 p-md-5"
+         style="border-left:4px solid {{ mood_color.get(entry.mood,'#6366f1') }} !important;">
+
+      <!-- Header -->
+      <div class="d-flex align-items-start justify-content-between mb-4">
+        <div>
+          <h4 class="fw-black mb-1">
+            {{ entry.title if entry.title else 'Journal Entry' }}
+          </h4>
+          <p class="text-muted small mb-0">
+            <i class="fa-solid fa-calendar me-1"></i>
+            {{ entry.entry_date.strftime('%A, %B %d, %Y') }}
+            &nbsp;·&nbsp;
+            <i class="fa-solid fa-clock me-1"></i>
+            {{ entry.created_at.strftime('%I:%M %p') }}
+          </p>
+        </div>
+        <span style="font-size:2rem;" title="{{ entry.mood|capitalize }}">
+          {{ mood_emoji.get(entry.mood,'😐') }}
+        </span>
+      </div>
+
+      <!-- Mood + tags row -->
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <span class="badge rounded-pill px-3 py-2"
+              style="background:{{ mood_color.get(entry.mood,'#6366f1') }}20;
+                     color:{{ mood_color.get(entry.mood,'#6366f1') }};">
+          {{ mood_emoji.get(entry.mood,'😐') }} {{ entry.mood|capitalize }}
+        </span>
+        {% if entry.tags %}
+          {% for tag in entry.tags.split(',') if tag.strip() %}
+          <span class="badge rounded-pill px-3 py-2"
+                style="background:var(--bg);color:var(--text-muted);border:1px solid var(--border);">
+            #{{ tag.strip() }}
+          </span>
+          {% endfor %}
+        {% endif %}
+      </div>
+
+      <!-- Content -->
+      <div style="white-space:pre-wrap;line-height:1.8;font-size:.95rem;color:var(--text);">{{ entry.content }}</div>
+
+      {% if entry.updated_at and entry.updated_at != entry.created_at %}
+      <p class="text-muted small mt-4 mb-0">
+        <i class="fa-solid fa-pen me-1"></i>
+        Last edited {{ entry.updated_at.strftime('%b %d, %Y at %I:%M %p') }}
+      </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sidebar info -->
+  <div class="col-lg-4">
+    <!-- Author card -->
+    <div class="card border-0 p-4 mb-3">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-user me-2 text-primary"></i>Author
+      </h6>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div style="width:48px;height:48px;border-radius:50%;
+                    background:linear-gradient(135deg,#6366f1,#a855f7);
+                    display:flex;align-items:center;justify-content:center;
+                    color:white;font-weight:800;font-size:1.1rem;flex-shrink:0;">
+          {{ entry.user.username[0].upper() }}
+        </div>
+        <div>
+          <p class="fw-bold mb-0">{{ entry.user.username }}</p>
+          <p class="text-muted small mb-0">{{ entry.user.email }}</p>
+        </div>
+      </div>
+      <div class="d-flex flex-column gap-2">
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-muted small">Level</span>
+          <span class="fw-semibold small">{{ entry.user.get_level_name() }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-muted small">XP</span>
+          <span class="fw-semibold small" style="color:#f59e0b;">{{ entry.user.xp }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted small">Member since</span>
+          <span class="fw-semibold small">{{ entry.user.created_at.strftime('%b %Y') }}</span>
+        </div>
+      </div>
+      <a href="{{ url_for('admin.edit_user', user_id=entry.user.id) }}"
+         class="btn btn-outline-primary rounded-pill btn-sm w-100 mt-3 fw-semibold">
+        <i class="fa-solid fa-user-pen me-1"></i>View User
+      </a>
+    </div>
+
+    <!-- Entry meta -->
+    <div class="card border-0 p-4 mb-3">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-circle-info me-2 text-primary"></i>Entry Details
+      </h6>
+      <div class="d-flex flex-column gap-2">
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-muted small">Entry Date</span>
+          <span class="fw-semibold small">{{ entry.entry_date.strftime('%b %d, %Y') }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-muted small">Mood</span>
+          <span class="fw-semibold small">{{ mood_emoji.get(entry.mood,'😐') }} {{ entry.mood|capitalize }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-muted small">Word Count</span>
+          <span class="fw-semibold small">{{ entry.content.split()|length }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted small">Characters</span>
+          <span class="fw-semibold small">{{ entry.content|length }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="card border-0 p-4">
+      <h6 class="fw-bold mb-3">
+        <i class="fa-solid fa-bolt me-2 text-warning"></i>Actions
+      </h6>
+      <div class="d-flex flex-column gap-2">
+        <a href="{{ url_for('admin.journals') }}"
+           class="btn btn-outline-secondary rounded-pill fw-semibold">
+          <i class="fa-solid fa-arrow-left me-2"></i>Back to Journals
+        </a>
+        <a href="{{ url_for('admin.journals', user_id=entry.user_id) }}"
+           class="btn btn-outline-primary rounded-pill fw-semibold">
+          <i class="fa-solid fa-book-open me-2"></i>All Entries by {{ entry.user.username }}
+        </a>
+        <form method="POST"
+              action="{{ url_for('admin.delete_journal', entry_id=entry.id) }}"
+              onsubmit="return confirm('Permanently delete this entry?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger rounded-pill fw-semibold w-100">
+            <i class="fa-solid fa-trash me-2"></i>Delete Entry
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

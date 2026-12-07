@@ -1,0 +1,438 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Habit Recovery Mode 💚{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Recovery Hub Styles ────────────────────────────────────────── */
+.recovery-hero {
+  background: linear-gradient(135deg, #059669 0%, #10b981 40%, #06b6d4 100%);
+  border-radius: 20px;
+  padding: 2.2rem;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(5, 150, 105, 0.22);
+}
+.recovery-hero::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+}
+.recovery-hero::before {
+  content: '💚';
+  position: absolute;
+  bottom: -15px;
+  right: 35px;
+  font-size: 7.5rem;
+  opacity: 0.14;
+  user-select: none;
+  pointer-events: none;
+}
+
+.recovery-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem 1.4rem;
+  transition: all 0.25s ease;
+}
+.recovery-stat-card:hover {
+  transform: translateY(-3px);
+  border-color: #10b981;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.12);
+}
+
+.recovery-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 1.4rem 1.6rem;
+  transition: all 0.25s ease;
+  margin-bottom: 1rem;
+}
+.recovery-card:hover {
+  border-color: #10b981;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+}
+.recovery-card.in-progress-border {
+  border-color: #6366f1;
+  background: linear-gradient(180deg, rgba(99,102,241,0.02) 0%, var(--surface) 100%);
+}
+.recovery-card.completed-border {
+  border-color: #10b981;
+  opacity: 0.88;
+}
+
+.micro-step-box {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px dashed rgba(16, 185, 129, 0.35);
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+
+/* Nav Pills */
+.recovery-nav .nav-link {
+  border-radius: 25px;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 8px 18px;
+  transition: all 0.2s ease;
+}
+.recovery-nav .nav-link.active {
+  background: #10b981;
+  color: white;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Warm Encouraging Hero -->
+<div class="recovery-hero mb-4 fade-in-up">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <span class="badge rounded-pill fw-bold px-3 py-1 mb-2 small" style="background:rgba(255,255,255,.18);color:#fff;">
+        <i class="fa-solid fa-heart-pulse text-danger me-1"></i> Habit Recovery Mode
+      </span>
+      <h2 class="fw-black text-white mb-2">It's okay to miss a day. Let's start again! 💚</h2>
+      <p class="mb-3 text-white-50" style="max-width: 620px;">
+        Building habits isn't about uninterrupted perfection—it's about learning to gently bounce back.
+        We broke down your missed habits into frictionless micro-steps so you can regain your flow with zero guilt.
+      </p>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <form action="{{ url_for('user.recovery_check') }}" method="POST" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-light rounded-pill px-3 py-2 fw-semibold text-success">
+            <i class="fa-solid fa-arrows-rotate me-1"></i> Scan Habits
+          </button>
+        </form>
+        <span class="text-white-50 small fst-italic">
+          “{{ recovery.random_quote }}”
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3 fade-in-up delay-1">
+    <div class="recovery-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Recoveries Completed</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#10b98115;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-shield-heart text-success"></i>
+        </div>
+      </div>
+      <h3 class="fw-black mb-0 text-success">{{ recovery.total_recovered_count }}</h3>
+      <p class="text-muted small mb-0 mt-1">Times you bounced back</p>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3 fade-in-up delay-2">
+    <div class="recovery-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Pending Micro-Steps</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#f59e0b15;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-lightbulb text-warning"></i>
+        </div>
+      </div>
+      <h3 class="fw-black mb-0 text-warning">{{ recovery.pending_count }}</h3>
+      <p class="text-muted small mb-0 mt-1">Ready for restart</p>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3 fade-in-up delay-3">
+    <div class="recovery-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">In Progress</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#6366f115;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-person-walking-arrow-right text-primary"></i>
+        </div>
+      </div>
+      <h3 class="fw-black mb-0 text-primary">{{ recovery.in_progress_count }}</h3>
+      <p class="text-muted small mb-0 mt-1">Accepted micro-steps</p>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3 fade-in-up delay-4">
+    <div class="recovery-stat-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted small fw-semibold">Comeback XP</span>
+        <div style="width:36px;height:36px;border-radius:10px;background:#0ea5e915;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-bolt text-info"></i>
+        </div>
+      </div>
+      <h3 class="fw-black mb-0 text-info">+{{ recovery.total_recovered_xp }}</h3>
+      <p class="text-muted small mb-0 mt-1">Resilience experience points</p>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs for Recovery Status -->
+<div class="card border-0 p-4 mb-4 fade-in-up">
+  <ul class="nav nav-pills recovery-nav gap-2 mb-4" id="recoveryTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="suggested-tab" data-bs-toggle="tab" data-bs-target="#suggested-content" type="button" role="tab">
+        <i class="fa-solid fa-compass me-1"></i> Suggested Micro-Steps
+        {% if recovery.pending_count > 0 %}
+          <span class="badge rounded-pill bg-warning ms-1" style="color:#0f172a;">{{ recovery.pending_count }}</span>
+        {% endif %}
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="in-progress-tab" data-bs-toggle="tab" data-bs-target="#in-progress-content" type="button" role="tab">
+        <i class="fa-solid fa-clock-rotate-left me-1"></i> In Progress
+        {% if recovery.in_progress_count > 0 %}
+          <span class="badge rounded-pill bg-primary text-white ms-1">{{ recovery.in_progress_count }}</span>
+        {% endif %}
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed-content" type="button" role="tab">
+        <i class="fa-solid fa-circle-check me-1"></i> Comeback Victories ({{ recovery.completed|length }})
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="dismissed-tab" data-bs-toggle="tab" data-bs-target="#dismissed-content" type="button" role="tab">
+        <i class="fa-solid fa-archive me-1"></i> Dismissed ({{ recovery.dismissed|length }})
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="recoveryTabContent">
+
+    <!-- 1. SUGGESTED TAB -->
+    <div class="tab-pane fade show active" id="suggested-content" role="tabpanel">
+      {% if recovery.suggested %}
+        <p class="text-muted small mb-3">
+          <i class="fa-solid fa-info-circle me-1 text-info"></i>
+          These habits missed their scheduled cadence. Accept a micro-step to start regaining momentum!
+        </p>
+        {% for rec in recovery.suggested %}
+        <div class="recovery-card">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-2">
+            <div>
+              <span class="badge {{ rec.status_badge_class }} small me-2">{{ rec.status_label }}</span>
+              <span class="badge small me-2" style="background:var(--bg);color:var(--text-muted);border:1px solid var(--border);">Missed: {{ rec.missed_date.strftime('%a, %b %d') }}</span>
+              {% if rec.habit.category %}
+                <span class="badge rounded-pill" style="background:{{ rec.habit.category.color }}18;color:{{ rec.habit.category.color }};font-size:0.7rem;">
+                  {{ rec.habit.category.name }}
+                </span>
+              {% endif %}
+            </div>
+            <span class="badge bg-warning-subtle text-warning fw-bold">+{{ rec.xp_reward }} Comeback XP</span>
+          </div>
+
+          <h5 class="fw-bold mb-1">{{ rec.habit.title }}</h5>
+
+          <!-- Micro-step Highlight -->
+          <div class="micro-step-box">
+            <div class="d-flex align-items-start gap-2">
+              <i class="fa-solid fa-sparkles text-success fs-5 mt-1"></i>
+              <div>
+                <p class="fw-bold mb-1" style="font-size:0.95rem;color:var(--text);">
+                  {{ rec.suggested_action }}
+                </p>
+                <p class="text-muted small mb-0">
+                  {{ rec.micro_steps_detail }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top">
+            <p class="text-muted small mb-0" style="font-size:0.75rem;">
+              <i class="fa-solid fa-shield-halved me-1 text-primary"></i>
+              Accepting does not auto-complete the habit. Take the small step when you're ready!
+            </p>
+            <div class="d-flex gap-2">
+              <form action="{{ url_for('user.recovery_dismiss', recovery_id=rec.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                  Dismiss
+                </button>
+              </form>
+              <form action="{{ url_for('user.recovery_accept', recovery_id=rec.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold">
+                  <i class="fa-solid fa-check me-1"></i> Accept Micro-Step
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-5">
+          <div style="font-size: 3rem;">🎉</div>
+          <h5 class="fw-bold mt-2 mb-1">No Habits Need Recovery Right Now!</h5>
+          <p class="text-muted small mx-auto" style="max-width: 440px;">
+            You are fully on track with all your active routines. If you ever miss a day, Habit Recovery Mode will be right here to help you restart.
+          </p>
+          <a href="{{ url_for('user.habits') }}" class="btn btn-outline-success btn-sm rounded-pill mt-2">
+            View My Habits
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- 2. IN PROGRESS TAB -->
+    <div class="tab-pane fade" id="in-progress-content" role="tabpanel">
+      {% if recovery.in_progress %}
+        <p class="text-muted small mb-3">
+          <i class="fa-solid fa-spinner text-primary me-1"></i>
+          You accepted these micro-steps! Once you perform the mini action, mark it completed to collect your Comeback XP.
+        </p>
+        {% for rec in recovery.in_progress %}
+        <div class="recovery-card in-progress-border">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <span class="badge {{ rec.status_badge_class }} small me-2">{{ rec.status_label }}</span>
+              <span class="text-muted small">Accepted {{ rec.accepted_at.strftime('%b %d at %H:%M') if rec.accepted_at else '' }}</span>
+            </div>
+            <span class="badge bg-warning-subtle text-warning fw-bold">+{{ rec.xp_reward }} Comeback XP</span>
+          </div>
+
+          <h5 class="fw-bold mb-1">{{ rec.habit.title }}</h5>
+
+          <div class="micro-step-box" style="border-color:#6366f150;background:rgba(99,102,241,0.06);">
+            <div class="d-flex align-items-start gap-2">
+              <i class="fa-solid fa-person-running text-primary fs-5 mt-1"></i>
+              <div>
+                <p class="fw-bold mb-1" style="font-size:0.95rem;color:var(--text);">
+                  {{ rec.suggested_action }}
+                </p>
+                <p class="text-muted small mb-0">
+                  {{ rec.micro_steps_detail }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
+            <form action="{{ url_for('user.recovery_dismiss', recovery_id=rec.id) }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                Dismiss
+              </button>
+            </form>
+            <form action="{{ url_for('user.recovery_complete', recovery_id=rec.id) }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-gradient btn-sm rounded-pill px-3 fw-semibold">
+                <i class="fa-solid fa-check-double me-1"></i> Complete Micro-Step (+{{ rec.xp_reward }} XP)
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-5">
+          <div style="font-size: 2.5rem;">🚶‍♂️</div>
+          <h6 class="fw-bold mt-2 mb-1">No Micro-Steps Currently in Progress</h6>
+          <p class="text-muted small">Accept any suggested micro-step above to get started!</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- 3. COMPLETED TAB -->
+    <div class="tab-pane fade" id="completed-content" role="tabpanel">
+      {% if recovery.completed %}
+        <p class="text-muted small mb-3">
+          <i class="fa-solid fa-medal text-success me-1"></i>
+          Look at how resilient you are! Here are all the times you bounced back from a missed day.
+        </p>
+        {% for rec in recovery.completed %}
+        <div class="recovery-card completed-border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge {{ rec.status_badge_class }} small">{{ rec.status_label }}</span>
+            <span class="text-muted small" style="font-size:0.75rem;">
+              Recovered on {{ rec.completed_at.strftime('%b %d, %Y') if rec.completed_at else '' }}
+            </span>
+          </div>
+          <h6 class="fw-bold mb-1">{{ rec.habit.title }}</h6>
+          <p class="text-muted small mb-1">
+            <i class="fa-solid fa-check text-success me-1"></i>Completed: {{ rec.suggested_action }}
+          </p>
+          <span class="badge rounded-pill bg-success-subtle text-success small">+{{ rec.xp_reward }} XP Awarded</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-5">
+          <div style="font-size: 2.5rem;">🌱</div>
+          <h6 class="fw-bold mt-2 mb-1">No Completed Recoveries Yet</h6>
+          <p class="text-muted small">Your comeback story begins with your first micro-step.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- 4. DISMISSED TAB -->
+    <div class="tab-pane fade" id="dismissed-content" role="tabpanel">
+      {% if recovery.dismissed %}
+        <p class="text-muted small mb-3">
+          Suggestions you chose to pass on. No guilt attached!
+        </p>
+        {% for rec in recovery.dismissed %}
+        <div class="p-3 border rounded-3 mb-2 opacity-75">
+          <div class="d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0 text-muted">{{ rec.habit.title }}</h6>
+            <span class="badge bg-secondary-subtle text-secondary small">Dismissed</span>
+          </div>
+          <p class="text-muted small mb-0 mt-1" style="font-size:0.78rem;">
+            Suggested action: {{ rec.suggested_action }} (Missed {{ rec.missed_date.strftime('%b %d') }})
+          </p>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-5">
+          <p class="text-muted small">No dismissed suggestions.</p>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- Scientific Micro-Habit Guide -->
+<div class="card border-0 p-4 fade-in-up delay-2">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="fa-solid fa-brain text-success fs-5"></i>
+    <h5 class="fw-bold mb-0">The Science of Frictionless Habit Recovery</h5>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="p-3 rounded-3 h-100" style="background:var(--bg);border:1px solid var(--border);">
+        <h6 class="fw-bold small mb-1"><i class="fa-solid fa-feather me-1 text-primary"></i> 1. The 2-Minute Rule</h6>
+        <p class="text-muted small mb-0" style="font-size:0.75rem;">
+          When you restart a habit, scale it down to under two minutes. Reading 30 pages becomes reading 1 page. A 45-minute workout becomes putting on shoes and doing 5 squats.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-3 rounded-3 h-100" style="background:var(--bg);border:1px solid var(--border);">
+        <h6 class="fw-bold small mb-1"><i class="fa-solid fa-heart me-1 text-danger"></i> 2. Zero-Guilt Psychology</h6>
+        <p class="text-muted small mb-0" style="font-size:0.75rem;">
+          Psychological research shows that self-compassion, not self-criticism, predicts long-term habit adherence. Missing once is human nature; taking a micro-step reinforces your identity.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-3 rounded-3 h-100" style="background:var(--bg);border:1px solid var(--border);">
+        <h6 class="fw-bold small mb-1"><i class="fa-solid fa-arrows-split-up-and-left me-1 text-warning"></i> 3. Never Miss Twice</h6>
+        <p class="text-muted small mb-0" style="font-size:0.75rem;">
+          Missing one day does not ruin your progress. The key is simply not allowing two missed days in a row. A micro-step is all it takes to keep the chain unbroken in your mind!
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,327 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}Home{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section { min-height: 100vh; background: linear-gradient(135deg, #f0f4ff 0%, #faf0ff 100%); display: flex; align-items: center; padding-top: 80px; }
+[data-theme="dark"] .hero-section { background: linear-gradient(135deg, #0f172a 0%, #1a0533 100%); }
+.hero-badge { background: rgba(99,102,241,0.1); color: #6366f1; border: 1px solid rgba(99,102,241,0.2); border-radius: 99px; padding: 6px 16px; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.hero-title { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -2px; }
+.hero-illustration { position: relative; }
+.floating-card { background: white; border-radius: 16px; padding: 14px 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.1); position: absolute; animation: float 3s ease-in-out infinite; }
+[data-theme="dark"] .floating-card { background: #1e293b; }
+.floating-card.card-1 { top: 10%; right: -20px; animation-delay: 0s; }
+.floating-card.card-2 { bottom: 20%; left: -20px; animation-delay: 1s; }
+.floating-card.card-3 { top: 50%; right: -30px; animation-delay: 2s; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+.stat-number { font-size: 2.5rem; font-weight: 900; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.feature-icon-wrap { width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 1rem; }
+.step-number { width: 48px; height: 48px; border-radius: 50%; background: var(--gradient-primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; flex-shrink: 0; }
+.testimonial-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; transition: transform 0.3s, box-shadow 0.3s; }
+.testimonial-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,0.08); }
+.testimonial-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 1.1rem; }
+.pricing-card { background: var(--surface); border: 2px solid var(--border); border-radius: 24px; padding: 2.5rem; transition: transform 0.3s; }
+.pricing-card.featured { border-color: #6366f1; background: linear-gradient(145deg,#f0f4ff,#faf0ff); }
+[data-theme="dark"] .pricing-card.featured { background: linear-gradient(145deg,#1e1e3f,#1a0533); }
+.pricing-price { font-size: 3rem; font-weight: 900; }
+.why-item { display: flex; gap: 1rem; align-items: flex-start; padding: 1.25rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 1rem; transition: transform 0.2s; }
+.why-item:hover { transform: translateX(6px); }
+.newsletter-section { background: var(--gradient-primary); border-radius: 32px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ═══ HERO ═══════════════════════════════════════════════════════════════ -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6 fade-in-up">
+        <span class="hero-badge mb-4"><i class="fa-solid fa-fire"></i> #1 Habit Tracker for Students</span>
+        <h1 class="hero-title mb-4">
+          Build Better<br>
+          <span class="gradient-text">Habits</span>, Level Up<br>Your Life.
+        </h1>
+        <p class="lead text-muted mb-5" style="max-width:480px;">Track your daily habits, earn XP, unlock badges, and watch your streaks grow. Gamification meets productivity.</p>
+        <div class="d-flex flex-wrap gap-3 mb-5">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-gradient btn-lg rounded-pill px-5 py-3 fw-bold">
+            <i class="fa-solid fa-rocket me-2"></i>Get Started Free
+          </a>
+          <a href="{{ url_for('public.features') }}" class="btn btn-outline-primary btn-lg rounded-pill px-5 py-3 fw-semibold">
+            <i class="fa-solid fa-play me-2"></i>See Features
+          </a>
+        </div>
+        <div class="d-flex gap-4 flex-wrap">
+          <div class="d-flex align-items-center gap-2"><i class="fa-solid fa-check-circle text-success"></i><span class="text-muted small">Free Forever Plan</span></div>
+          <div class="d-flex align-items-center gap-2"><i class="fa-solid fa-check-circle text-success"></i><span class="text-muted small">No Credit Card</span></div>
+          <div class="d-flex align-items-center gap-2"><i class="fa-solid fa-check-circle text-success"></i><span class="text-muted small">Instant Access</span></div>
+        </div>
+      </div>
+      <div class="col-lg-6 hero-illustration fade-in-up delay-2">
+        <div class="text-center position-relative px-4">
+          <div style="background:linear-gradient(135deg,#6366f1,#a855f7);border-radius:32px;padding:2.5rem;display:inline-block;box-shadow:0 40px 80px rgba(99,102,241,0.3);">
+            <i class="fa-solid fa-layer-group text-white" style="font-size:6rem;opacity:0.9;"></i>
+          </div>
+          <div class="floating-card card-1">
+            <div class="d-flex align-items-center gap-2">
+              <span style="background:linear-gradient(135deg,#10b981,#34d399);border-radius:8px;padding:6px 8px;"><i class="fa-solid fa-fire text-white"></i></span>
+              <div><p class="mb-0 fw-bold small">Streak: 7 days 🔥</p><p class="mb-0 text-muted" style="font-size:0.7rem;">Keep it up!</p></div>
+            </div>
+          </div>
+          <div class="floating-card card-2">
+            <div class="d-flex align-items-center gap-2">
+              <span style="background:linear-gradient(135deg,#f59e0b,#fcd34d);border-radius:8px;padding:6px 8px;"><i class="fa-solid fa-bolt text-white"></i></span>
+              <div><p class="mb-0 fw-bold small">+10 XP Earned!</p><p class="mb-0 text-muted" style="font-size:0.7rem;">Habit completed</p></div>
+            </div>
+          </div>
+          <div class="floating-card card-3">
+            <div class="d-flex align-items-center gap-2">
+              <span style="background:linear-gradient(135deg,#6366f1,#a855f7);border-radius:8px;padding:6px 8px;"><i class="fa-solid fa-trophy text-white"></i></span>
+              <div><p class="mb-0 fw-bold small">Badge Unlocked!</p><p class="mb-0 text-muted" style="font-size:0.7rem;">Week Warrior</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STATS ══════════════════════════════════════════════════════════════ -->
+<section class="py-5 border-top border-bottom" style="background:var(--surface);">
+  <div class="container">
+    <div class="row g-4 text-center">
+      <div class="col-6 col-md-3" data-animate><p class="stat-number mb-1">10K+</p><p class="text-muted mb-0 fw-semibold">Active Users</p></div>
+      <div class="col-6 col-md-3" data-animate><p class="stat-number mb-1">500K+</p><p class="text-muted mb-0 fw-semibold">Habits Tracked</p></div>
+      <div class="col-6 col-md-3" data-animate><p class="stat-number mb-1">98%</p><p class="text-muted mb-0 fw-semibold">Satisfaction Rate</p></div>
+      <div class="col-6 col-md-3" data-animate><p class="stat-number mb-1">50+</p><p class="text-muted mb-0 fw-semibold">Unique Badges</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FEATURES ════════════════════════════════════════════════════════════ -->
+<section class="py-6 py-md-7" style="padding:5rem 0;">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-star"></i> Core Features</span>
+      <h2 class="fw-black fs-1 mb-3">Everything You Need to<br><span class="gradient-text">Build Great Habits</span></h2>
+      <p class="text-muted lead mx-auto" style="max-width:550px;">From habit tracking to gamification — all the tools you need to stay consistent and motivated.</p>
+    </div>
+    <div class="row g-4">
+      {% set features = [
+        ('fa-check-double','#6366f1','Habit Tracking','Track daily and weekly habits with a simple one-click completion system.'),
+        ('fa-bolt','#f59e0b','XP System','Earn experience points for every habit completed. Watch your progress grow.'),
+        ('fa-layer-group','#a855f7','Level System','Progress through 8 unique levels from Novice all the way to Legend.'),
+        ('fa-fire','#ef4444','Daily Streaks','Build momentum with streak tracking. Streaks motivate consistency.'),
+        ('fa-award','#10b981','Badge Rewards','Unlock achievement badges for milestones. Collect them all!'),
+        ('fa-chart-line','#0ea5e9','Analytics','Visual charts showing your habit trends, XP earned, and completion rates.'),
+        ('fa-calendar','#8b5cf6','Calendar View','See your entire habit history on a beautiful calendar heatmap.'),
+        ('fa-user','#f43f5e','Profile & Stats','A personal profile showcasing your journey, streaks, and achievements.')
+      ] %}
+      {% for icon, color, title, desc in features %}
+      <div class="col-sm-6 col-lg-3" data-animate>
+        <div class="card h-100 p-4 border-0 shadow-sm" style="border-radius:20px;transition:transform 0.3s,box-shadow 0.3s;" onmouseover="this.style.transform='translateY(-8px)';this.style.boxShadow='0 20px 50px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+          <div class="feature-icon-wrap" style="background:{{ color }}20;">
+            <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{{ title }}</h5>
+          <p class="text-muted small mb-0">{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ HOW IT WORKS ════════════════════════════════════════════════════════ -->
+<section class="py-5" style="background:var(--surface);">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-map"></i> How It Works</span>
+      <h2 class="fw-black fs-1 mb-3">Get Started in <span class="gradient-text">3 Simple Steps</span></h2>
+    </div>
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-6" data-animate>
+        {% for num, title, desc, color in [
+          ('1','Create Your Account','Sign up free in seconds. No credit card required. Start building habits immediately.','#6366f1'),
+          ('2','Add Your Habits','Choose from categories or create custom habits. Set frequency — daily or weekly.','#a855f7'),
+          ('3','Track & Level Up','Complete habits daily to earn XP, build streaks, unlock badges and climb levels.','#10b981')
+        ] %}
+        <div class="d-flex gap-4 mb-4 align-items-start" data-animate>
+          <div class="step-number flex-shrink-0" style="background:{{ color }};">{{ num }}</div>
+          <div>
+            <h5 class="fw-bold mb-1">{{ title }}</h5>
+            <p class="text-muted mb-0">{{ desc }}</p>
+          </div>
+        </div>
+        {% endfor %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-gradient rounded-pill px-5 py-3 mt-2 fw-bold">
+          <i class="fa-solid fa-rocket me-2"></i>Start Now — It's Free
+        </a>
+      </div>
+      <div class="col-lg-6 text-center" data-animate>
+        <div style="background:linear-gradient(135deg,#f0f4ff,#faf0ff);border-radius:28px;padding:3rem;" class="d-inline-block w-100">
+          <div class="d-flex flex-column gap-3">
+            {% for label, pct, color in [('Morning Workout','85','#10b981'),('Read 30 mins','70','#6366f1'),('Meditate','100','#a855f7'),('Drink Water','60','#0ea5e9')] %}
+            <div class="d-flex align-items-center gap-3 bg-white rounded-3 p-3 shadow-sm">
+              <i class="fa-solid fa-check-circle" style="color:{{ color }};font-size:1.2rem;"></i>
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between mb-1"><span class="fw-semibold small">{{ label }}</span><span class="small text-muted">{{ pct }}%</span></div>
+                <div class="progress" style="height:6px;border-radius:99px;"><div class="progress-bar" style="width:{{ pct }}%;background:{{ color }};border-radius:99px;"></div></div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ WHY CHOOSE US ═══════════════════════════════════════════════════════ -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5" data-animate>
+        <span class="hero-badge mb-3"><i class="fa-solid fa-shield-halved"></i> Why HabitHero</span>
+        <h2 class="fw-black fs-1 mb-4">Why Thousands Choose <span class="gradient-text">HabitHero</span></h2>
+        <p class="text-muted mb-4">We combine science-backed habit formation techniques with game-like rewards to keep you motivated every single day.</p>
+        <a href="{{ url_for('public.about') }}" class="btn btn-outline-primary rounded-pill px-4">Learn More About Us</a>
+      </div>
+      <div class="col-lg-7" data-animate>
+        {% for icon, color, title, desc in [
+          ('fa-gamepad','#6366f1','Gamification Done Right','XP, levels, streaks, and badges make habit-building genuinely fun.'),
+          ('fa-brain','#a855f7','Science-Backed Methods','Built on habit loop theory — cue, routine, reward — that actually works.'),
+          ('fa-mobile-screen','#10b981','Works on Every Device','Responsive design that works perfectly on desktop, tablet, and mobile.'),
+          ('fa-lock','#ef4444','Your Data is Safe','Your habits and progress are private, secure, and always yours.')
+        ] %}
+        <div class="why-item">
+          <div style="width:46px;height:46px;border-radius:12px;background:{{ color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+          </div>
+          <div>
+            <h6 class="fw-bold mb-1">{{ title }}</h6>
+            <p class="text-muted small mb-0">{{ desc }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TESTIMONIALS ════════════════════════════════════════════════════════ -->
+<section class="py-5" style="background:var(--surface);">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-star"></i> Testimonials</span>
+      <h2 class="fw-black fs-1 mb-3">Loved by <span class="gradient-text">Thousands</span></h2>
+    </div>
+    <div class="row g-4">
+      {% for name, role, text, color, rating in [
+        ('Priya Sharma','MCA Student','HabitHero completely changed how I study. The streak system keeps me going even on tough days. Went from 0 to 45-day streak!','#6366f1','★★★★★'),
+        ('Rahul Mehta','Software Developer','The XP and level system is genius. I actually look forward to completing my habits every morning. Feels like leveling up in real life.','#a855f7','★★★★★'),
+        ('Ananya Patel','Fitness Enthusiast','I have tried 5 other habit apps. HabitHero is the only one I stuck with. The badge rewards are so satisfying to collect!','#10b981','★★★★★'),
+        ('Karan Singh','BCA Graduate','The analytics dashboard shows me exactly where I am improving. Clean design, super fast, and completely free.','#f59e0b','★★★★★'),
+        ('Sneha Joshi','MBA Student','Built my morning routine in 3 weeks. The calendar heatmap showing my consistency is incredibly motivating.','#ef4444','★★★★★'),
+        ('Dev Kumar','Entrepreneur','Perfect for anyone who wants to be more disciplined. Simple enough to use daily but powerful enough to track everything.','#0ea5e9','★★★★★')
+      ] %}
+      <div class="col-md-6 col-lg-4" data-animate>
+        <div class="testimonial-card">
+          <p class="text-warning mb-3" style="font-size:1.1rem;">{{ rating }}</p>
+          <p class="text-muted mb-4" style="font-size:0.9rem;line-height:1.7;">"{{ text }}"</p>
+          <div class="d-flex align-items-center gap-3">
+            <div class="testimonial-avatar" style="background:{{ color }};">{{ name[0] }}</div>
+            <div><p class="fw-bold mb-0 small">{{ name }}</p><p class="text-muted mb-0" style="font-size:0.75rem;">{{ role }}</p></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRICING ══════════════════════════════════════════════════════════════ -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-tag"></i> Pricing</span>
+      <h2 class="fw-black fs-1 mb-3">Simple, <span class="gradient-text">Transparent</span> Pricing</h2>
+      <p class="text-muted">No hidden fees. No credit card required. Free forever.</p>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-4" data-animate>
+        <div class="pricing-card featured text-center">
+          <div class="mb-3"><span class="badge bg-primary rounded-pill px-3 py-2">Most Popular</span></div>
+          <h3 class="fw-black mb-1">Free Plan</h3>
+          <p class="text-muted mb-4">Everything you need to build great habits</p>
+          <div class="mb-4"><span class="pricing-price gradient-text">$0</span><span class="text-muted">/forever</span></div>
+          <ul class="list-unstyled text-start mb-4">
+            {% for item in ['Unlimited Habits','Daily & Weekly Tracking','XP & Level System','Streak Tracking','All 11 Badges','Analytics Dashboard','Calendar View','Profile Page','Dark Mode'] %}
+            <li class="d-flex align-items-center gap-2 mb-3"><i class="fa-solid fa-check-circle text-success"></i><span>{{ item }}</span></li>
+            {% endfor %}
+          </ul>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-gradient w-100 py-3 rounded-pill fw-bold fs-5">Get Started Free</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FAQ PREVIEW ══════════════════════════════════════════════════════════ -->
+<section class="py-5" style="background:var(--surface);">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <span class="hero-badge mb-3"><i class="fa-solid fa-question"></i> FAQ</span>
+      <h2 class="fw-black fs-1 mb-3">Common <span class="gradient-text">Questions</span></h2>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-lg-8" data-animate>
+        <div class="accordion" id="faqAccordion">
+          {% for i, q, a in [
+            (1,'Is HabitHero really free?','Yes! HabitHero is completely free with no hidden charges or credit card required.'),
+            (2,'How does the XP system work?','Every time you complete a habit you earn XP. Accumulate enough XP to level up through 8 unique ranks.'),
+            (3,'What are streaks?','A streak counts how many consecutive days you have completed at least one habit. Keep it going!'),
+            (4,'Can I track habits on mobile?','Absolutely. HabitHero is fully responsive and works great on any screen size.')
+          ] %}
+          <div class="accordion-item border-0 mb-2 rounded-3 overflow-hidden shadow-sm">
+            <h2 class="accordion-header">
+              <button class="accordion-button {% if i > 1 %}collapsed{% endif %} fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ i }}">{{ q }}</button>
+            </h2>
+            <div id="faq{{ i }}" class="accordion-collapse collapse {% if i == 1 %}show{% endif %}" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted">{{ a }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+          <a href="{{ url_for('public.faq') }}" class="btn btn-outline-primary rounded-pill px-4">View All FAQs</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ NEWSLETTER ═══════════════════════════════════════════════════════════ -->
+<section class="py-5">
+  <div class="container">
+    <div class="newsletter-section p-5 text-center text-white" data-animate>
+      <h2 class="fw-black fs-1 mb-3">Ready to Level Up Your Life?</h2>
+      <p class="mb-4 opacity-75 lead">Join thousands of people already building better habits with HabitHero.</p>
+      <div class="row justify-content-center">
+        <div class="col-md-6">
+          <div class="input-group input-group-lg shadow">
+            <input type="email" class="form-control border-0 rounded-start-pill" placeholder="Enter your email address">
+            <button class="btn btn-dark rounded-end-pill px-4 fw-bold" type="button">Subscribe</button>
+          </div>
+          <p class="mt-3 small opacity-75">No spam. Unsubscribe anytime.</p>
+        </div>
+      </div>
+      <div class="mt-4 d-flex justify-content-center gap-3 flex-wrap">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light rounded-pill px-5 py-3 fw-bold text-primary">
+          <i class="fa-solid fa-rocket me-2"></i>Get Started Free
+        </a>
+        <a href="{{ url_for('public.features') }}" class="btn btn-outline-light rounded-pill px-5 py-3 fw-semibold">Explore Features</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

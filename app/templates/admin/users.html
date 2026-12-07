@@ -1,0 +1,88 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Users</h4><p class="text-muted small mb-0">Manage all registered users</p></div>
+  <a href="{{ url_for('admin.add_user') }}" class="btn btn-gradient rounded-pill px-4 fw-bold"><i class="fa-solid fa-plus me-2"></i>Add User</a>
+</div>
+
+<div class="card border-0 p-3 mb-4">
+  <form method="GET" class="d-flex gap-2">
+    <div class="input-group"><span class="input-group-text bg-transparent border-end-0"><i class="fa-solid fa-search text-muted"></i></span>
+    <input type="text" name="q" class="form-control border-start-0" placeholder="Search by username or email..." value="{{ q }}"></div>
+    <button type="submit" class="btn btn-primary rounded-3 px-4">Search</button>
+    {% if q %}<a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary rounded-3">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card border-0 p-0">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr>
+        <th>User</th><th>Email</th><th>XP</th><th>Level</th><th>Streak</th><th>Joined</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for user in users %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.85rem;flex-shrink:0;">{{ user.username[0].upper() }}</div>
+            <div><p class="fw-semibold mb-0 small">{{ user.username }}</p><span class="badge rounded-pill" style="background:{{ '#f59e0b20' if user.role=='admin' else '#6366f120' }};color:{{ '#f59e0b' if user.role=='admin' else '#6366f1' }};font-size:0.65rem;">{{ user.role }}</span></div>
+          </div>
+        </td>
+        <td class="text-muted small">{{ user.email }}</td>
+        <td><span class="fw-bold small" style="color:#f59e0b;">{{ user.xp }} XP</span></td>
+        <td class="text-muted small">{{ user.get_level_name() }}</td>
+        <td><span class="small">🔥 {{ user.current_streak }}d</span></td>
+        <td class="text-muted small">{{ user.created_at.strftime('%b %d, %Y') }}</td>
+        <td>
+          {% if user.is_active %}
+            <span class="badge rounded-pill bg-success px-2">Active</span>
+          {% else %}
+            <span class="badge rounded-pill bg-danger px-2">Suspended</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-sm btn-outline-primary rounded-2" title="Edit"><i class="fa-solid fa-pen"></i></a>
+            <form method="POST" action="{{ url_for('admin.suspend_user', user_id=user.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if user.is_active %}
+              <button type="submit" class="btn btn-sm btn-outline-warning rounded-2 px-2 fw-semibold"
+                      title="Suspend this user">
+                <i class="fa-solid fa-ban me-1"></i>Suspend
+              </button>
+              {% else %}
+              <button type="submit" class="btn btn-sm btn-outline-success rounded-2 px-2 fw-semibold"
+                      title="Activate this user">
+                <i class="fa-solid fa-check me-1"></i>Activate
+              </button>
+              {% endif %}
+            </form>
+            <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete this user permanently?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted py-4">No users found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <div class="p-3 border-top">
+    <nav><ul class="pagination pagination-sm mb-0 justify-content-center">
+      {% if pagination.has_prev %}<li class="page-item"><a class="page-link rounded-2" href="?page={{ pagination.prev_num }}&q={{ q }}">«</a></li>{% endif %}
+      {% for p in pagination.iter_pages() %}
+        {% if p %}<li class="page-item {% if p == pagination.page %}active{% endif %}"><a class="page-link rounded-2" href="?page={{ p }}&q={{ q }}">{{ p }}</a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+      {% endfor %}
+      {% if pagination.has_next %}<li class="page-item"><a class="page-link rounded-2" href="?page={{ pagination.next_num }}&q={{ q }}">»</a></li>{% endif %}
+    </ul></nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

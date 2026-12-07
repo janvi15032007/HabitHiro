@@ -1,0 +1,312 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}My Habits{% endblock %}
+
+{% block extra_css %}
+<style>
+.habit-card { border-radius: 16px; padding: 1.25rem; background: var(--surface); border: 1px solid var(--border); transition: transform 0.2s, box-shadow 0.2s; }
+.habit-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.07); }
+.habit-card.ended { opacity: .65; }
+.habit-card.upcoming { border-style: dashed; }
+.filter-btn { border-radius: 99px; padding: 5px 14px; font-size: 0.8rem; font-weight: 600; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-muted); text-decoration: none; transition: all 0.2s; }
+.filter-btn.active, .filter-btn:hover { background: var(--gradient-primary); color: white; border-color: transparent; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-black mb-0">My Habits</h4>
+    <p class="text-muted small mb-0">
+      {{ habits|length }} habit{{ 's' if habits|length != 1 }} shown
+      {% if ended_habits %} · {{ ended_habits|length }} ended{% endif %}
+      {% if date_filter %} · Scheduled for {{ check_date.strftime('%b %d, %Y') }}{% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('user.add_habit') }}" class="btn btn-gradient rounded-pill px-4 fw-bold">
+    <i class="fa-solid fa-plus me-2"></i>Add Habit
+  </a>
+</div>
+
+<!-- Status Filter Pills -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3" id="statusFilterPills">
+  <span class="text-muted small fw-semibold me-1"><i class="fa-solid fa-filter me-1"></i>Status:</span>
+  <a href="{{ url_for('user.habits', status='all', category=category_filter or None, frequency=freq_filter or None, q=q or None, date=date_filter or None) }}"
+     class="filter-btn {% if status_filter == 'all' %}active{% endif %}">All</a>
+  <a href="{{ url_for('user.habits', status='active', category=category_filter or None, frequency=freq_filter or None, q=q or None, date=date_filter or None) }}"
+     class="filter-btn {% if status_filter == 'active' %}active{% endif %}">Active</a>
+  <a href="{{ url_for('user.habits', status='completed', category=category_filter or None, frequency=freq_filter or None, q=q or None, date=date_filter or None) }}"
+     class="filter-btn {% if status_filter == 'completed' %}active{% endif %}">Completed</a>
+  <a href="{{ url_for('user.habits', status='incomplete', category=category_filter or None, frequency=freq_filter or None, q=q or None, date=date_filter or None) }}"
+     class="filter-btn {% if status_filter in ('incomplete', 'missed') %}active{% endif %}">Incomplete / Missed</a>
+</div>
+
+<!-- Search + Filters Form -->
+<div class="card border-0 p-3 mb-4">
+  <form method="GET" action="{{ url_for('user.habits') }}" class="row g-2 align-items-center" id="habitFilterForm">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <div class="col-md-4">
+      <div class="input-group">
+        <span class="input-group-text bg-transparent border-end-0"><i class="fa-solid fa-search text-muted"></i></span>
+        <input type="text" name="q" class="form-control border-start-0 ps-0"
+               placeholder="Search habits..." value="{{ q }}">
+      </div>
+    </div>
+    <div class="col-md-2">
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if category_filter == cat.id %}selected{% endif %}>
+          {{ cat.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="frequency" class="form-select">
+        <option value="">All Frequency</option>
+        <option value="daily"    {% if freq_filter == 'daily' %}selected{% endif %}>Daily</option>
+        <option value="weekly"   {% if freq_filter == 'weekly' %}selected{% endif %}>Weekly</option>
+        <option value="weekdays" {% if freq_filter == 'weekdays' %}selected{% endif %}>Selected Days</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <input type="date" name="date" class="form-control" value="{{ date_filter }}" title="Filter by date">
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-primary flex-grow-1 rounded-3">
+        <i class="fa-solid fa-filter me-1"></i>Filter
+      </button>
+      {% if q or category_filter or freq_filter or date_filter or status_filter != 'all' %}
+      <a href="{{ url_for('user.habits') }}" class="btn btn-outline-secondary rounded-3" title="Clear all filters">
+        <i class="fa-solid fa-rotate-left"></i>
+      </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{# ── ACTIVE / UPCOMING HABITS ──────────────────────────────────────────────── #}
+{% if habits %}
+<div class="row g-3 mb-4">
+  {% for habit in habits %}
+  {% set sched = habit.schedule_status %}
+  <div class="col-md-6 col-xl-4" id="habit-row-{{ habit.id }}">
+    <div class="habit-card {{ 'upcoming' if sched == 'upcoming' else '' }}">
+      <div class="d-flex align-items-start gap-3 mb-3">
+        {% if habit.category %}
+        <div style="width:42px;height:42px;border-radius:12px;background:{{ habit.category.color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid {{ habit.category.icon }}" style="color:{{ habit.category.color }};"></i>
+        </div>
+        {% else %}
+        <div style="width:42px;height:42px;border-radius:12px;background:#6366f120;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid fa-star" style="color:#6366f1;"></i>
+        </div>
+        {% endif %}
+
+        <div class="flex-grow-1 min-width-0">
+          <h6 class="fw-bold mb-0 text-truncate">
+            <a href="{{ url_for('user.habit_detail', habit_id=habit.id) }}"
+               class="text-decoration-none text-reset stretched-link-title">{{ habit.title }}</a>
+          </h6>
+          {% if habit.description %}
+          <p class="text-muted small mb-0 text-truncate">{{ habit.description }}</p>
+          {% endif %}
+          <!-- Date range info -->
+          <p class="text-muted mb-0 mt-1" style="font-size:.7rem;">
+            {% if habit.start_date %}
+              <i class="fa-solid fa-calendar me-1"></i>
+              {{ habit.start_date.strftime('%b %d') }}
+              {% if habit.end_date %} – {{ habit.end_date.strftime('%b %d, %Y') }}{% else %} onwards{% endif %}
+            {% elif habit.end_date %}
+              <i class="fa-solid fa-calendar me-1"></i>Until {{ habit.end_date.strftime('%b %d, %Y') }}
+            {% endif %}
+          </p>
+        </div>
+
+        <!-- Actions dropdown -->
+        <div class="dropdown">
+          <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown" aria-label="Actions">
+            <i class="fa-solid fa-ellipsis-vertical"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end border-0 shadow rounded-3">
+            <li><a class="dropdown-item" href="{{ url_for('user.habit_detail', habit_id=habit.id) }}">
+              <i class="fa-solid fa-eye me-2 text-muted"></i>View Details</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('user.edit_habit', habit_id=habit.id) }}">
+              <i class="fa-solid fa-pen me-2 text-muted"></i>Edit</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="POST" action="{{ url_for('user.delete_habit', habit_id=habit.id) }}"
+                    onsubmit="return confirm('Remove this habit? History will be preserved.')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item text-danger">
+                  <i class="fa-solid fa-archive me-2"></i>Archive</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Badges row -->
+      <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+        <span class="badge rounded-pill" style="background:#6366f120;color:#6366f1;font-size:.7rem;">
+          <i class="fa-solid fa-{{ 'rotate' if habit.frequency == 'daily' else ('calendar-week' if habit.frequency == 'weekly' else 'calendar-days') }} me-1"></i>
+          {{ habit.frequency | capitalize }}
+        </span>
+        <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.7rem;">
+          +{{ habit.xp_reward }} XP
+        </span>
+        {% if habit.category %}
+        <span class="badge rounded-pill" style="background:{{ habit.category.color }}20;color:{{ habit.category.color }};font-size:.7rem;">
+          {{ habit.category.name }}
+        </span>
+        {% endif %}
+        {% if sched == 'upcoming' %}
+        <span class="badge rounded-pill bg-info-subtle text-info" style="font-size:.7rem;">
+          <i class="fa-solid fa-clock me-1"></i>Starts {{ habit.start_date.strftime('%b %d') }}
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- Complete button / status -->
+      <div class="d-flex align-items-center justify-content-between">
+        <span class="text-muted" style="font-size:.75rem;">
+          <i class="fa-solid fa-check-circle me-1"></i><span class="completions-count">{{ habit.total_completions() }} completions</span>
+        </span>
+
+        {% set is_done_date = (habit.id in logs_on_date) if logs_on_date is defined else habit.is_completed_today(current_user) %}
+
+        {# Date-based habit: always direct to the calendar detail page #}
+        {% if habit.start_date and habit.end_date %}
+          <a href="{{ url_for('user.habit_detail', habit_id=habit.id) }}"
+             class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+            <i class="fa-solid fa-calendar-days me-1"></i>Open Calendar
+          </a>
+        {% elif is_done_date %}
+          <button class="btn btn-success btn-sm rounded-pill px-3 fw-semibold" disabled>
+            <i class="fa-solid fa-check me-1"></i>{% if target_date and target_date != today %}Completed{% else %}Done Today{% endif %}
+          </button>
+        {% elif sched == 'upcoming' and not is_done_date %}
+        <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" disabled>
+          <i class="fa-solid fa-clock me-1"></i>Not started yet
+        </button>
+        {% elif target_date and target_date < today and not is_done_date %}
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill" style="background:#ef444420;color:#ef4444;font-size:.7rem;">
+            <i class="fa-solid fa-times me-1"></i>Missed
+          </span>
+          <button class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold complete-habit-btn"
+                  data-habit-id="{{ habit.id }}" data-date="{{ check_date.isoformat() }}">
+            <i class="fa-solid fa-check me-1"></i>Complete
+          </button>
+        </div>
+        {% else %}
+        <button class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold complete-habit-btn"
+                data-habit-id="{{ habit.id }}" data-date="{{ check_date.isoformat() }}">
+          <i class="fa-solid fa-check me-1"></i>Complete
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% if not ended_habits %}
+<div class="text-center py-5">
+  <i class="fa-solid fa-seedling text-muted" style="font-size:3rem;opacity:.3;"></i>
+  <h5 class="mt-3 fw-bold">No habits found</h5>
+  <p class="text-muted">
+    {% if request.args.get('q') %}No habits match your search.
+    {% else %}Start by adding your first habit.{% endif %}
+  </p>
+  <a href="{{ url_for('user.add_habit') }}" class="btn btn-gradient rounded-pill px-5">Add Habit</a>
+</div>
+{% endif %}
+{% endif %}
+
+{# ── ENDED HABITS ──────────────────────────────────────────────────────────── #}
+{% if ended_habits %}
+<div class="d-flex align-items-center justify-content-between mb-3 mt-2">
+  <h6 class="fw-bold mb-0 text-muted">
+    <i class="fa-solid fa-flag-checkered me-2"></i>Ended Habits
+    <span class="badge bg-secondary-subtle text-secondary rounded-pill ms-1">{{ ended_habits|length }}</span>
+  </h6>
+  <span class="text-muted small">These habits have passed their end date. History is preserved.</span>
+</div>
+
+<div class="row g-3">
+  {% for habit in ended_habits %}
+  <div class="col-md-6 col-xl-4" id="habit-row-{{ habit.id }}">
+    <div class="habit-card ended">
+      <div class="d-flex align-items-start gap-3 mb-3">
+        {% if habit.category %}
+        <div style="width:42px;height:42px;border-radius:12px;background:{{ habit.category.color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:.7;">
+          <i class="fa-solid {{ habit.category.icon }}" style="color:{{ habit.category.color }};"></i>
+        </div>
+        {% else %}
+        <div style="width:42px;height:42px;border-radius:12px;background:#94a3b820;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid fa-star" style="color:#94a3b8;"></i>
+        </div>
+        {% endif %}
+
+        <div class="flex-grow-1 min-width-0">
+          <h6 class="fw-bold mb-0 text-truncate text-muted">{{ habit.title }}</h6>
+          <p class="text-muted small mb-0" style="font-size:.7rem;">
+            <i class="fa-solid fa-calendar-check me-1"></i>
+            Ended {{ habit.end_date.strftime('%b %d, %Y') }}
+          </p>
+        </div>
+
+        <!-- Actions dropdown -->
+        <div class="dropdown">
+          <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown" aria-label="Actions">
+            <i class="fa-solid fa-ellipsis-vertical"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end border-0 shadow rounded-3">
+            <li><a class="dropdown-item" href="{{ url_for('user.habit_detail', habit_id=habit.id) }}">
+              <i class="fa-solid fa-eye me-2 text-muted"></i>View History</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('user.edit_habit', habit_id=habit.id) }}">
+              <i class="fa-solid fa-pen me-2 text-muted"></i>Update Dates</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="POST" action="{{ url_for('user.delete_habit', habit_id=habit.id) }}"
+                    onsubmit="return confirm('Archive this habit?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item text-danger">
+                  <i class="fa-solid fa-archive me-2"></i>Archive</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Badges -->
+      <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary" style="font-size:.7rem;">
+          <i class="fa-solid fa-flag-checkered me-1"></i>Ended
+        </span>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary" style="font-size:.7rem;">
+          {{ habit.frequency | capitalize }}
+        </span>
+        <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.7rem;">
+          {{ habit.total_completions() }} completions
+        </span>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between">
+        <a href="{{ url_for('user.habit_detail', habit_id=habit.id) }}"
+           class="text-muted small text-decoration-none">
+          <i class="fa-solid fa-chart-line me-1"></i>View history
+        </a>
+        <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" disabled>
+          <i class="fa-solid fa-flag-checkered me-1"></i>Ended
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

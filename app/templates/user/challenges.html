@@ -1,0 +1,204 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Challenges{% endblock %}
+{% block extra_css %}
+<style>
+.ch-card{border-radius:18px;padding:1.5rem;background:var(--surface);border:1px solid var(--border);transition:transform .2s,box-shadow .2s;}
+.ch-card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,.08);}
+.ch-icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-black mb-0">Challenges</h4>
+    <p class="text-muted small mb-0">Complete challenges to earn bonus XP and badges</p>
+  </div>
+</div>
+
+{# ── My Active Challenges ──────────────────────────────────────────────────── #}
+{% set active_participations = my_challenges | selectattr('is_complete', 'equalto', false) | list %}
+{% if active_participations %}
+<h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:.08em;">My Active Challenges</h6>
+<div class="row g-3 mb-4">
+  {% for uc in active_participations %}
+  <div class="col-md-6 col-lg-4">
+    <div class="ch-card" style="border-left:4px solid {{ uc.challenge.color }} !important;">
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <div class="ch-icon" style="background:{{ uc.challenge.color }}20;">
+          <i class="fa-solid {{ uc.challenge.icon }}" style="color:{{ uc.challenge.color }};"></i>
+        </div>
+        <div class="flex-grow-1">
+          <h6 class="fw-bold mb-1">{{ uc.challenge.title }}</h6>
+          <p class="text-muted small mb-1">{{ uc.challenge.description }}</p>
+          {% if uc.selected_habit %}
+          <span class="badge rounded-pill bg-primary-subtle text-primary" style="font-size:.7rem;">
+            <i class="fa-solid fa-link me-1"></i>{{ uc.selected_habit.title }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="mb-2">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted" style="font-size:.75rem;">Progress</span>
+          <span class="fw-bold small" style="color:{{ uc.challenge.color }};">
+            {{ uc.progress }}/{{ uc.challenge.target_count }} {{ uc.challenge.target_unit }}
+          </span>
+        </div>
+        <div class="progress" style="height:8px;" role="progressbar"
+             aria-valuenow="{{ uc.progress }}" aria-valuemax="{{ uc.challenge.target_count }}">
+          <div class="progress-bar"
+               style="width:{{ [(uc.progress / uc.challenge.target_count * 100)|int, 100]|min }}%;
+                      background:{{ uc.challenge.color }};border-radius:99px;"></div>
+        </div>
+      </div>
+
+      <!-- Date window -->
+      {% if uc.challenge.start_date or uc.challenge.end_date %}
+      <p class="text-muted small mb-2">
+        <i class="fa-solid fa-calendar-range me-1"></i>
+        {% if uc.challenge.start_date %}{{ uc.challenge.start_date.strftime('%b %d') }}{% endif %}
+        {% if uc.challenge.start_date and uc.challenge.end_date %} – {% endif %}
+        {% if uc.challenge.end_date %}{{ uc.challenge.end_date.strftime('%b %d, %Y') }}{% endif %}
+      </p>
+      {% endif %}
+
+      <div class="d-flex align-items-center justify-content-between mt-2">
+        <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.7rem;">
+          <i class="fa-solid fa-bolt me-1"></i>+{{ uc.challenge.xp_reward }} XP
+        </span>
+        <form method="POST" action="{{ url_for('user.leave_challenge', ch_id=uc.challenge_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                  onclick="return confirm('Leave this challenge? Your progress will be lost.')">
+            Leave
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{# ── Completed Challenges ─────────────────────────────────────────────────── #}
+{% set completed_ch = my_challenges | selectattr('is_complete', 'equalto', true) | list %}
+{% if completed_ch %}
+<h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:.08em;">✅ Completed</h6>
+<div class="row g-3 mb-4">
+  {% for uc in completed_ch %}
+  <div class="col-md-6 col-lg-4">
+    <div class="ch-card" style="border-left:4px solid #22c55e !important; opacity:.85;">
+      <div class="d-flex align-items-start gap-3">
+        <div class="ch-icon" style="background:#22c55e20;">
+          <i class="fa-solid fa-trophy" style="color:#22c55e;"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold mb-1">{{ uc.challenge.title }}</h6>
+          {% if uc.selected_habit %}
+          <p class="text-muted small mb-1">via <strong>{{ uc.selected_habit.title }}</strong></p>
+          {% endif %}
+          <p class="text-muted small mb-0">
+            Completed {{ uc.completed_at.strftime('%b %d, %Y') if uc.completed_at else '' }} ·
+            <span style="color:#f59e0b;">+{{ uc.challenge.xp_reward }} XP earned</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{# ── Available Challenges ─────────────────────────────────────────────────── #}
+<h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:.08em;">Available Challenges</h6>
+
+{% if all_challenges %}
+<div class="row g-3">
+  {% for ch in all_challenges %}
+  {% set participation = user_participations.get(ch.id) %}
+  <div class="col-md-6 col-lg-4">
+    <div class="ch-card h-100 d-flex flex-column">
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <div class="ch-icon" style="background:{{ ch.color }}20;">
+          <i class="fa-solid {{ ch.icon }}" style="color:{{ ch.color }};"></i>
+        </div>
+        <div class="flex-grow-1">
+          <h6 class="fw-bold mb-1">{{ ch.title }}</h6>
+          <p class="text-muted small mb-0">{{ ch.description }}</p>
+        </div>
+      </div>
+
+      <!-- Goal -->
+      <div class="mb-3 flex-grow-1">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <span class="badge rounded-pill bg-primary-subtle text-primary" style="font-size:.7rem;">
+            <i class="fa-solid fa-bullseye me-1"></i>{{ ch.target_count }} {{ ch.target_unit }}
+          </span>
+          <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.7rem;">
+            <i class="fa-solid fa-bolt me-1"></i>+{{ ch.xp_reward }} XP
+          </span>
+          <span class="badge rounded-pill {% if ch.status_label == 'Active' %}bg-success-subtle text-success{% elif ch.status_label == 'Upcoming' %}bg-info-subtle text-info{% else %}bg-secondary-subtle text-secondary{% endif %}" style="font-size:.7rem;">
+            {{ ch.status_label }}
+          </span>
+        </div>
+
+        {% if ch.start_date or ch.end_date %}
+        <p class="text-muted small mb-0">
+          <i class="fa-solid fa-calendar me-1"></i>
+          {% if ch.start_date %}{{ ch.start_date.strftime('%b %d') }}{% endif %}
+          {% if ch.start_date and ch.end_date %} – {% endif %}
+          {% if ch.end_date %}{{ ch.end_date.strftime('%b %d, %Y') }}{% endif %}
+        </p>
+        {% endif %}
+      </div>
+
+      <!-- Progress or Join button -->
+      {% if participation %}
+        {% if participation.is_complete %}
+        <div class="d-flex align-items-center gap-2">
+          <i class="fa-solid fa-check-circle text-success"></i>
+          <span class="text-success fw-semibold small">Completed!</span>
+        </div>
+        {% else %}
+        <div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted" style="font-size:.72rem;">Your progress</span>
+            <span class="fw-bold small" style="color:{{ ch.color }};">
+              {{ participation.progress }}/{{ ch.target_count }}
+            </span>
+          </div>
+          <div class="progress mb-2" style="height:6px;">
+            <div class="progress-bar" style="width:{{ [(participation.progress / ch.target_count * 100)|int, 100]|min }}%;background:{{ ch.color }};border-radius:99px;"></div>
+          </div>
+          {% if participation.selected_habit %}
+          <p class="text-muted small mb-0"><i class="fa-solid fa-link me-1"></i>{{ participation.selected_habit.title }}</p>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% else %}
+        {% if ch.is_open_for_joining %}
+        <a href="{{ url_for('user.join_challenge', ch_id=ch.id) }}"
+           class="btn btn-gradient rounded-pill btn-sm fw-bold w-100">
+          <i class="fa-solid fa-plus me-2"></i>Join Challenge
+        </a>
+        {% else %}
+        <button class="btn btn-secondary rounded-pill btn-sm fw-bold w-100" disabled>
+          {{ 'Upcoming' if ch.status_label == 'Upcoming' else 'Ended' }}
+        </button>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="fa-solid fa-trophy fa-3x text-muted opacity-25 mb-3"></i>
+  <h5 class="text-muted">No challenges available yet</h5>
+  <p class="text-muted small">Check back soon — the admin will create new challenges for you!</p>
+</div>
+{% endif %}
+{% endblock %}

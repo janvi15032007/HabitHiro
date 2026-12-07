@@ -1,0 +1,222 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}Create Account{% endblock %}
+{% block extra_css %}
+<style>
+.auth-page { min-height: 100vh; display: flex; align-items: center; padding: 100px 0 60px;
+  background: linear-gradient(135deg, #f0f4ff 0%, #faf0ff 100%); }
+[data-theme="dark"] .auth-page { background: linear-gradient(135deg, #0f172a 0%, #1a0533 100%); }
+.auth-card { border-radius: 28px; overflow: hidden; box-shadow: 0 30px 80px rgba(99,102,241,0.15); }
+.auth-brand-panel { background: linear-gradient(135deg, #10b981, #6366f1); padding: 3rem 2.5rem;
+  display: flex; flex-direction: column; justify-content: center; }
+.input-icon-group { position: relative; }
+.input-icon-group .form-control { padding-left: 46px; }
+.input-icon-group .input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); pointer-events: none; z-index: 1; }
+.strength-bar { height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; margin-top: 6px; }
+.strength-fill { height: 100%; border-radius: 99px; transition: width 0.4s, background 0.4s; width: 0; }
+.req-item { font-size: 0.75rem; display: flex; align-items: center; gap: 6px; color: var(--text-muted); transition: color 0.2s; }
+.req-item.met { color: #10b981; }
+.req-item i { font-size: 0.65rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-xl-10 col-lg-11">
+        <div class="card auth-card border-0">
+          <div class="row g-0">
+
+            <!-- Brand Panel -->
+            <div class="col-lg-5 auth-brand-panel d-none d-lg-flex">
+              <div>
+                <a href="{{ url_for('public.index') }}" class="d-flex align-items-center gap-2 text-white text-decoration-none mb-5">
+                  <i class="fa-solid fa-layer-group fs-4"></i>
+                  <span class="fw-black fs-4">HabitHero</span>
+                </a>
+                <h2 class="text-white fw-black mb-2" style="font-size:2rem;">Start Your Journey</h2>
+                <p class="text-white mb-5" style="opacity:0.8;">Join thousands of people building better habits every day.</p>
+
+                <div class="mb-4">
+                  {% for icon, label, val, color in [
+                    ('fa-bolt','XP System','Earn XP for every habit','rgba(255,255,255,0.9)'),
+                    ('fa-fire','Streaks','Build daily momentum','rgba(255,255,255,0.9)'),
+                    ('fa-award','Badges','Unlock achievements','rgba(255,255,255,0.9)'),
+                    ('fa-chart-line','Analytics','Track your progress','rgba(255,255,255,0.9)')
+                  ] %}
+                  <div class="d-flex align-items-center gap-3 mb-3">
+                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                      <i class="fa-solid {{ icon }} text-white small"></i>
+                    </div>
+                    <div>
+                      <p class="text-white fw-bold mb-0 small">{{ label }}</p>
+                      <p class="mb-0 small" style="opacity:0.7;">{{ val }}</p>
+                    </div>
+                  </div>
+                  {% endfor %}
+                </div>
+
+                <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.15);">
+                  <div class="d-flex align-items-center gap-3">
+                    <div style="font-size:2rem;">🚀</div>
+                    <div>
+                      <p class="text-white fw-bold mb-0 small">Free Forever</p>
+                      <p class="mb-0 small" style="opacity:0.7;">All features. No credit card needed.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Form Panel -->
+            <div class="col-lg-7">
+              <div class="p-4 p-md-5">
+                <div class="text-center mb-4 d-lg-none">
+                  <a href="{{ url_for('public.index') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
+                    <i class="fa-solid fa-layer-group gradient-icon fs-4"></i>
+                    <span class="fw-black fs-4 gradient-text">HabitHero</span>
+                  </a>
+                </div>
+                <h3 class="fw-black mb-1">Create Your Account</h3>
+                <p class="text-muted mb-4">Already have an account? <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold">Sign in</a></p>
+
+                <form method="POST" action="{{ url_for('auth.register') }}" novalidate id="registerForm">
+                  {{ form.hidden_tag() }}
+
+                  <!-- Username -->
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold small">Username</label>
+                    <div class="input-icon-group">
+                      <i class="fa-solid fa-user input-icon"></i>
+                      {{ form.username(class="form-control form-control-lg" + (" is-invalid" if form.username.errors else ""), placeholder="Choose a username", autofocus=True) }}
+                      {% if form.username.errors %}
+                        <div class="invalid-feedback">{{ form.username.errors[0] }}</div>
+                      {% endif %}
+                    </div>
+                    <p class="text-muted mt-1" style="font-size:0.75rem;">3–50 characters. Letters, numbers and underscores.</p>
+                  </div>
+
+                  <!-- Email -->
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold small">Email Address</label>
+                    <div class="input-icon-group">
+                      <i class="fa-solid fa-envelope input-icon"></i>
+                      {{ form.email(class="form-control form-control-lg" + (" is-invalid" if form.email.errors else ""), placeholder="you@example.com") }}
+                      {% if form.email.errors %}
+                        <div class="invalid-feedback">{{ form.email.errors[0] }}</div>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <!-- Password -->
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold small">Password</label>
+                    <div class="input-icon-group">
+                      <i class="fa-solid fa-lock input-icon"></i>
+                      {{ form.password(class="form-control form-control-lg" + (" is-invalid" if form.password.errors else ""), placeholder="Min 6 characters", id="regPassword") }}
+                      <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3 text-muted" style="z-index:5;" onclick="togglePassword('regPassword',this)">
+                        <i class="fa-solid fa-eye"></i>
+                      </button>
+                      {% if form.password.errors %}
+                        <div class="invalid-feedback">{{ form.password.errors[0] }}</div>
+                      {% endif %}
+                    </div>
+                    <!-- Strength bar -->
+                    <div class="strength-bar mt-2"><div class="strength-fill" id="strengthFill"></div></div>
+                    <div class="d-flex justify-content-between mt-1">
+                      <span class="text-muted" style="font-size:0.7rem;" id="strengthLabel">Password strength</span>
+                    </div>
+                    <!-- Requirements -->
+                    <div class="d-flex flex-wrap gap-3 mt-2">
+                      <span class="req-item" id="req-len"><i class="fa-solid fa-circle"></i> 6+ chars</span>
+                      <span class="req-item" id="req-upper"><i class="fa-solid fa-circle"></i> Uppercase</span>
+                      <span class="req-item" id="req-num"><i class="fa-solid fa-circle"></i> Number</span>
+                    </div>
+                  </div>
+
+                  <!-- Confirm Password -->
+                  <div class="mb-4">
+                    <label class="form-label fw-semibold small">Confirm Password</label>
+                    <div class="input-icon-group">
+                      <i class="fa-solid fa-lock input-icon"></i>
+                      {{ form.confirm_password(class="form-control form-control-lg" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Repeat your password", id="regConfirm") }}
+                      <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3 text-muted" style="z-index:5;" onclick="togglePassword('regConfirm',this)">
+                        <i class="fa-solid fa-eye"></i>
+                      </button>
+                      {% if form.confirm_password.errors %}
+                        <div class="invalid-feedback">{{ form.confirm_password.errors[0] }}</div>
+                      {% endif %}
+                    </div>
+                    <p class="text-muted mt-1 mb-0" id="matchMsg" style="font-size:0.75rem;"></p>
+                  </div>
+
+                  <!-- Submit -->
+                  <button type="submit" class="btn btn-gradient btn-lg w-100 rounded-pill fw-bold py-3 mb-3">
+                    <i class="fa-solid fa-rocket me-2"></i>Create Free Account
+                  </button>
+                </form>
+
+                <p class="text-center text-muted small mt-3 mb-0">
+                  By registering you agree to our
+                  <a href="{{ url_for('public.terms') }}" class="text-primary">Terms</a> and
+                  <a href="{{ url_for('public.privacy') }}" class="text-primary">Privacy Policy</a>.
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePassword(id, btn) {
+  const input = document.getElementById(id);
+  const icon = btn.querySelector('i');
+  input.type = input.type === 'password' ? 'text' : 'password';
+  icon.className = input.type === 'password' ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+}
+
+const pwInput   = document.getElementById('regPassword');
+const cfInput   = document.getElementById('regConfirm');
+const fillBar   = document.getElementById('strengthFill');
+const lblStrength = document.getElementById('strengthLabel');
+const matchMsg  = document.getElementById('matchMsg');
+
+pwInput.addEventListener('input', () => {
+  const v = pwInput.value;
+  const checks = { len: v.length >= 6, upper: /[A-Z]/.test(v), num: /\d/.test(v) };
+  const met = Object.values(checks).filter(Boolean).length;
+  const colors = ['#ef4444','#f59e0b','#10b981'];
+  const labels = ['Weak','Fair','Strong'];
+  fillBar.style.width  = (met / 3 * 100) + '%';
+  fillBar.style.background = colors[met - 1] || '#ef4444';
+  lblStrength.textContent = met > 0 ? labels[met - 1] : 'Password strength';
+  lblStrength.style.color = colors[met - 1] || '';
+  ['len','upper','num'].forEach(k => {
+    const el = document.getElementById('req-' + k);
+    el.classList.toggle('met', checks[k]);
+    el.querySelector('i').className = checks[k] ? 'fa-solid fa-check-circle' : 'fa-solid fa-circle';
+  });
+  checkMatch();
+});
+
+cfInput.addEventListener('input', checkMatch);
+
+function checkMatch() {
+  if (!cfInput.value) { matchMsg.textContent = ''; return; }
+  if (cfInput.value === pwInput.value) {
+    matchMsg.textContent = '✓ Passwords match';
+    matchMsg.style.color = '#10b981';
+  } else {
+    matchMsg.textContent = '✗ Passwords do not match';
+    matchMsg.style.color = '#ef4444';
+  }
+}
+</script>
+{% endblock %}

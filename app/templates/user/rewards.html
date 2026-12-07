@@ -1,0 +1,84 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Rewards{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div><h4 class="fw-black mb-0">Rewards Store</h4><p class="text-muted small mb-0">Spend your hard-earned XP on rewards</p></div>
+  <div class="badge-xp d-flex align-items-center gap-2 px-3 py-2 rounded-pill" style="background:var(--gradient-primary);">
+    <i class="fa-solid fa-bolt text-warning"></i>
+    <span class="fw-bold text-white">{{ current_user.xp }} XP available</span>
+  </div>
+</div>
+
+{% if available %}
+<div class="row g-3 mb-5">
+  {% for reward in available %}
+  <div class="col-sm-6 col-lg-4 col-xl-3">
+    <div class="card border-0 p-4 h-100 text-center" style="border-top:3px solid {{ reward.color }} !important;border-radius:18px;transition:transform .2s;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform=''">
+      <div style="width:60px;height:60px;border-radius:50%;background:{{ reward.color }}20;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.6rem;">
+        <i class="fa-solid {{ reward.icon }}" style="color:{{ reward.color }};"></i>
+      </div>
+      <h6 class="fw-bold mb-1">{{ reward.name }}</h6>
+      {% if reward.description %}<p class="text-muted small mb-3">{{ reward.description }}</p>{% endif %}
+      <div class="mt-auto">
+        <div class="mb-3">
+          <span class="fw-black fs-5" style="color:{{ reward.color }};">{{ reward.xp_cost }} XP</span>
+          {% if reward.stock == 0 %}<span class="badge bg-danger-subtle text-danger rounded-pill ms-1 small">Out of stock</span>
+          {% elif reward.stock > 0 %}<span class="badge bg-secondary-subtle text-secondary rounded-pill ms-1 small">{{ reward.stock }} left</span>{% endif %}
+        </div>
+        {% if not reward.is_available %}
+        <button class="btn btn-outline-secondary btn-sm rounded-pill w-100 fw-semibold" disabled>
+          {% if reward.stock == 0 %}Out of Stock
+          {% elif reward.end_date and today > reward.end_date %}Expired
+          {% elif reward.start_date and today < reward.start_date %}Coming Soon
+          {% else %}Unavailable{% endif %}
+        </button>
+        {% elif current_user.xp >= reward.xp_cost %}
+        <form method="POST" action="{{ url_for('user.redeem_reward', reward_id=reward.id) }}" onsubmit="return confirm('Redeem {{ reward.name }} for {{ reward.xp_cost }} XP?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-gradient btn-sm rounded-pill w-100 fw-semibold">
+            <i class="fa-solid fa-gift me-1"></i>Redeem
+          </button>
+        </form>
+        {% else %}
+        <button class="btn btn-outline-secondary btn-sm rounded-pill w-100 fw-semibold" disabled>
+          Need {{ reward.xp_cost - current_user.xp }} more XP
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="fa-solid fa-gift text-muted" style="font-size:3rem;opacity:.3;"></i>
+  <h5 class="mt-3 fw-bold">No rewards available yet</h5>
+  <p class="text-muted">Check back soon!</p>
+</div>
+{% endif %}
+
+{% if my_rewards %}
+<h6 class="fw-bold mb-3 text-muted text-uppercase small" style="letter-spacing:.08em;">Redemption History</h6>
+<div class="card border-0 p-0">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Reward</th><th>XP Spent</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for ur in my_rewards %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid {{ ur.reward.icon }}" style="color:{{ ur.reward.color }};"></i>
+            <span class="fw-semibold small">{{ ur.reward.name }}</span>
+          </div>
+        </td>
+        <td><span class="fw-bold small" style="color:#f59e0b;">{{ ur.xp_spent }} XP</span></td>
+        <td class="text-muted small">{{ ur.redeemed_at.strftime('%b %d, %Y') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,337 @@
+{% extends 'layouts/base_admin.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-stat-card { border-radius:16px; padding:1.4rem; background:var(--surface); border:1px solid var(--border); transition:transform .2s,box-shadow .2s; }
+.admin-stat-card:hover { transform:translateY(-4px); box-shadow:0 12px 30px rgba(0,0,0,.08); }
+.stat-icon { width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem; }
+.activity-row { display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border); }
+.activity-row:last-child { border-bottom:none; }
+.activity-avatar { width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:.8rem;flex-shrink:0; }
+.wow-badge { display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:.72rem;font-weight:700; }
+.wow-up   { background:#22c55e20;color:#16a34a; }
+.wow-down { background:#ef444420;color:#dc2626; }
+.wow-flat { background:var(--bg);color:var(--text-muted); }
+.retention-ring { position:relative;display:inline-flex;align-items:center;justify-content:center; }
+.period-btn { border-radius:99px;padding:4px 14px;font-size:.77rem;font-weight:600;border:1.5px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer;text-decoration:none;transition:all .15s; }
+.period-btn.active, .period-btn:hover { background:var(--gradient-primary);color:#fff;border-color:transparent; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header + date filter -->
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h4 class="fw-black mb-0">Admin Dashboard</h4>
+    <p class="text-muted small mb-0">Welcome back, {{ current_user.username }}</p>
+  </div>
+  <!-- Period filter pills -->
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <span class="text-muted small fw-semibold me-1">Period:</span>
+    {% for p, lbl in [('7','7 Days'),('30','30 Days'),('90','90 Days'),('all','All Time')] %}
+    <a href="{{ url_for('admin.dashboard', period=p) }}"
+       class="period-btn {{ 'active' if period == p else '' }}">{{ lbl }}</a>
+    {% endfor %}
+    <!-- Custom range -->
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" class="d-flex gap-1 align-items-center">
+      <input type="hidden" name="period" value="custom">
+      <input type="date" name="start" class="form-control form-control-sm" style="width:130px;"
+             value="{{ start_str or '' }}">
+      <span class="text-muted small">–</span>
+      <input type="date" name="end" class="form-control form-control-sm" style="width:130px;"
+             value="{{ end_str or '' }}">
+      <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3 fw-semibold">Go</button>
+    </form>
+  </div>
+</div>
+
+<!-- ── Overview stat cards ──────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  {% for icon, color, label, value, sub, href in [
+    ('fa-users',         '#6366f1','Total Users',       total_users,      'registered accounts',  url_for('admin.users')),
+    ('fa-check-double',  '#10b981','Habit Completions', completed_habits, 'all time',             url_for('admin.habits')),
+    ('fa-user-check',    '#0ea5e9','Active Accounts',   active_users,     'accounts enabled',     url_for('admin.users')),
+    ('fa-envelope',      '#f59e0b','Unread Messages',   unread_messages,  'contact messages',     url_for('admin.messages')),
+  ] %}
+  <div class="col-6 col-xl-3">
+    <a href="{{ href }}" class="text-decoration-none">
+      <div class="admin-stat-card">
+        <div class="stat-icon mb-2" style="background:{{ color }}20;">
+          <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+        </div>
+        <h4 class="fw-black mb-0">{{ value }}</h4>
+        <p class="text-muted small mb-0">{{ label }}</p>
+        <p style="font-size:.7rem;color:{{ color }};" class="mb-0 mt-1">{{ sub }}</p>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── User activity & retention ───────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <!-- This week vs last week -->
+  <div class="col-lg-8">
+    <div class="card border-0 p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-line me-2 text-primary"></i>User Activity & Retention</h5>
+      <div class="row g-3">
+        <div class="col-6 col-md-3">
+          <div class="p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <p class="text-muted small mb-1">Active This Week</p>
+            <h3 class="fw-black mb-0">{{ active_this_week }}</h3>
+            {% if wow_change is not none %}
+            <span class="wow-badge {{ 'wow-up' if wow_change >= 0 else 'wow-down' }}">
+              <i class="fa-solid fa-arrow-{{ 'up' if wow_change >= 0 else 'down' }}"></i>
+              {{ wow_change|abs }}%
+            </span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <p class="text-muted small mb-1">Active Last Week</p>
+            <h3 class="fw-black mb-0">{{ active_last_week }}</h3>
+            <p class="text-muted mb-0" style="font-size:.7rem;">logged in users</p>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <p class="text-muted small mb-1">New This Week</p>
+            <h3 class="fw-black mb-0">{{ new_this_week }}</h3>
+            <p class="text-muted mb-0" style="font-size:.7rem;">registrations</p>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <p class="text-muted small mb-1">New Last Week</p>
+            <h3 class="fw-black mb-0">{{ new_last_week }}</h3>
+            <p class="text-muted mb-0" style="font-size:.7rem;">registrations</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retention ring -->
+  <div class="col-lg-4">
+    <div class="card border-0 p-4 h-100 text-center">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-rotate me-2 text-success"></i>Week Retention</h5>
+      <div class="retention-ring mx-auto mb-2" style="width:120px;height:120px;">
+        <svg width="120" height="120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="50" fill="none"
+                  stroke="url(#retGrad)" stroke-width="10"
+                  stroke-linecap="round"
+                  stroke-dasharray="{{ (retention_pct / 100 * 314.16)|round(1) }} 314.16"
+                  transform="rotate(-90 60 60)"/>
+          <defs>
+            <linearGradient id="retGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#34d399"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div style="position:absolute;font-weight:900;font-size:1.4rem;color:var(--text);">
+          {{ retention_pct }}%
+        </div>
+      </div>
+      <p class="text-muted small mb-0">
+        Users active last week who completed a habit this week.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts ───────────────────────────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-1">New Registrations</h5>
+      <p class="text-muted small mb-3">New user sign-ups over selected period</p>
+      <canvas id="regChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-1">Habit Completions</h5>
+      <p class="text-muted small mb-3">Daily completions over selected period</p>
+      <canvas id="compChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-1">Daily Active Logins</h5>
+      <p class="text-muted small mb-3">Unique users who logged in each day</p>
+      <canvas id="loginChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 p-4">
+      <h5 class="fw-bold mb-1">Popular Categories</h5>
+      <p class="text-muted small mb-3">Habit counts by category</p>
+      <canvas id="catChart" height="200"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Popular habits ────────────────────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <!-- Top created -->
+  <div class="col-lg-4">
+    <div class="card border-0 p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-fire me-2 text-danger"></i>Most Created Habits</h6>
+      {% for h in top_created %}
+      <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+        <span class="small text-truncate me-2">{{ h.title }}</span>
+        <span class="badge rounded-pill" style="background:#6366f120;color:#6366f1;white-space:nowrap;">{{ h.count }}</span>
+      </div>
+      {% else %}
+      <p class="text-muted small text-center py-3 mb-0">No data yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Top completed -->
+  <div class="col-lg-4">
+    <div class="card border-0 p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-check-circle me-2 text-success"></i>Most Completed (Period)</h6>
+      {% for h in top_completed %}
+      <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+        <span class="small text-truncate me-2">{{ h.title }}</span>
+        <span class="badge rounded-pill" style="background:#10b98120;color:#10b981;white-space:nowrap;">{{ h.count }}</span>
+      </div>
+      {% else %}
+      <p class="text-muted small text-center py-3 mb-0">No completions in this period.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Completion rates -->
+  <div class="col-lg-4">
+    <div class="card border-0 p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-trophy me-2 text-warning"></i>Highest Completion Rates</h6>
+      {% for h in top_rate_habits %}
+      <div class="py-2 border-bottom">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="small text-truncate me-2">{{ h.title }}</span>
+          <span class="small fw-bold">{{ h.rate }}%</span>
+        </div>
+        <div class="progress" style="height:4px;border-radius:99px;">
+          <div class="progress-bar" style="width:{{ h.rate }}%;background:var(--gradient-success);border-radius:99px;"></div>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-muted small text-center py-3 mb-0">No data yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── Recent activity ────────────────────────────────────────────────────────── -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-0 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Latest Registrations</h5>
+        <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View All</a>
+      </div>
+      {% for user in recent_users %}
+      <div class="activity-row">
+        <div class="activity-avatar" style="background:linear-gradient(135deg,#6366f1,#a855f7);">
+          {{ user.username[0].upper() }}
+        </div>
+        <div class="flex-grow-1">
+          <p class="fw-semibold mb-0 small">{{ user.username }}</p>
+          <p class="text-muted mb-0" style="font-size:.72rem;">{{ user.email }}</p>
+        </div>
+        <span class="text-muted" style="font-size:.72rem;">{{ user.created_at.strftime('%b %d') }}</span>
+      </div>
+      {% else %}
+      <p class="text-muted small text-center py-3 mb-0">No users yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Completions</h5>
+        <a href="{{ url_for('admin.habits') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View All</a>
+      </div>
+      {% for log in recent_logs %}
+      <div class="activity-row">
+        <div class="activity-avatar" style="background:linear-gradient(135deg,#10b981,#34d399);">
+          <i class="fa-solid fa-check" style="font-size:.75rem;"></i>
+        </div>
+        <div class="flex-grow-1">
+          <p class="fw-semibold mb-0 small">{{ log.habit.title }}</p>
+          <p class="text-muted mb-0" style="font-size:.72rem;">by {{ log.user.username }}</p>
+        </div>
+        <div class="text-end">
+          <span class="badge rounded-pill" style="background:#f59e0b20;color:#f59e0b;font-size:.65rem;">+{{ log.xp_earned }} XP</span>
+          <p class="text-muted mb-0" style="font-size:.65rem;">{{ log.completed_at.strftime('%b %d') }}</p>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-muted small text-center py-3 mb-0">No completions yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const isDark   = () => document.documentElement.getAttribute('data-theme') === 'dark';
+const gridClr  = () => isDark() ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)';
+const textClr  = () => isDark() ? '#94a3b8' : '#64748b';
+const baseOpts = (extra = {}) => ({
+  responsive: true,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { grid: { color: gridClr() }, ticks: { color: textClr(), maxTicksLimit: 10 } },
+    y: { grid: { color: gridClr() }, ticks: { color: textClr() }, beginAtZero: true }
+  },
+  ...extra
+});
+
+const labels  = {{ chart_labels  | tojson }};
+const regData = {{ reg_counts    | tojson }};
+const compData= {{ comp_counts   | tojson }};
+const loginData={{ login_counts  | tojson }};
+
+new Chart(document.getElementById('regChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ data: regData, backgroundColor: 'rgba(99,102,241,0.75)', borderRadius: 6, borderSkipped: false }] },
+  options: baseOpts()
+});
+
+new Chart(document.getElementById('compChart'), {
+  type: 'line',
+  data: { labels, datasets: [{ data: compData, borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,0.1)', tension: 0.4, fill: true, pointRadius: 3 }] },
+  options: baseOpts()
+});
+
+new Chart(document.getElementById('loginChart'), {
+  type: 'line',
+  data: { labels, datasets: [{ data: loginData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.4, fill: true, pointRadius: 3 }] },
+  options: baseOpts()
+});
+
+// Category doughnut
+const catLabels = {{ popular_categories | map(attribute='name')  | list | tojson }};
+const catCounts = {{ popular_categories | map(attribute='count') | list | tojson }};
+const catColors = {{ popular_categories | map(attribute='color') | list | tojson }};
+new Chart(document.getElementById('catChart'), {
+  type: 'doughnut',
+  data: { labels: catLabels, datasets: [{ data: catCounts, backgroundColor: catColors, borderWidth: 2, borderColor: isDark() ? '#1e293b' : '#fff' }] },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'right', labels: { color: textClr(), font: { size: 11 }, boxWidth: 12, padding: 10 } }
+    }
+  }
+});
+</script>
+{% endblock %}

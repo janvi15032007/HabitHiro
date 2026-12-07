@@ -1,0 +1,172 @@
+{% extends 'layouts/base_app.html' %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+
+<!-- Header + Date filter -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h4 class="fw-black mb-0">Analytics</h4>
+    <p class="text-muted small mb-0">
+      {{ range_start.strftime('%b %d') }} – {{ range_end.strftime('%b %d, %Y') }}
+    </p>
+  </div>
+  <a href="{{ url_for('user.reports') }}" class="btn btn-outline-primary rounded-pill btn-sm px-4 fw-semibold">
+    <i class="fa-solid fa-file-lines me-1"></i>Full Report
+  </a>
+</div>
+
+<!-- Date range selector -->
+<div class="card border-0 p-3 mb-4">
+  <form method="GET" action="{{ url_for('user.analytics') }}" class="d-flex flex-wrap align-items-center gap-2">
+    <div class="btn-group" role="group">
+      {% for p, label in [('7','7 Days'),('30','30 Days'),('month','This Month'),('90','90 Days')] %}
+      <a href="{{ url_for('user.analytics', period=p) }}"
+         class="btn btn-sm {% if period == p %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill me-1 fw-semibold">
+        {{ label }}
+      </a>
+      {% endfor %}
+    </div>
+    <!-- Custom range -->
+    <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+      <input type="date" name="start" class="form-control form-control-sm rounded-3" style="width:140px;"
+             value="{{ custom_start or range_start.isoformat() }}" max="{{ range_end.isoformat() }}">
+      <span class="text-muted small">to</span>
+      <input type="date" name="end" class="form-control form-control-sm rounded-3" style="width:140px;"
+             value="{{ custom_end or range_end.isoformat() }}" max="{{ range_end.isoformat() }}">
+      <input type="hidden" name="period" value="custom">
+      <button type="submit" class="btn btn-sm btn-gradient rounded-pill px-3 fw-semibold">Apply</button>
+    </div>
+  </form>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+  {% for icon, color, label, value in [
+    ('fa-check-double','#10b981','Completions (range)', total_completions),
+    ('fa-list-check','#6366f1','Active Habits', total_habits),
+    ('fa-percent','#a855f7','Completion Rate', completion_rate|string ~ '%'),
+    ('fa-stopwatch','#0ea5e9','Focus Mins (range)', total_focus)
+  ] %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card fade-in-up">
+      <div class="stat-icon mb-3" style="background:{{ color }}20;">
+        <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+      </div>
+      <h4 class="fw-black mb-0">{{ value }}</h4>
+      <p class="text-muted small mb-0">{{ label }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Charts row 1 -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6 fade-in-up">
+    <div class="card border-0 p-4 h-100">
+      <h5 class="fw-bold mb-1">Daily Completions</h5>
+      <p class="text-muted small mb-4">
+        Habits completed per day
+        ({{ range_start.strftime('%b %d') }} – {{ range_end.strftime('%b %d') }})
+      </p>
+      <canvas id="completionsChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6 fade-in-up delay-2">
+    <div class="card border-0 p-4 h-100">
+      <h5 class="fw-bold mb-1">XP Earned</h5>
+      <p class="text-muted small mb-4">Experience points per day (same range)</p>
+      <canvas id="xpChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Charts row 2 -->
+<div class="row g-4">
+  <div class="col-lg-4 fade-in-up">
+    <div class="card border-0 p-4 h-100 text-center">
+      <h5 class="fw-bold mb-1">Completion Rate</h5>
+      <p class="text-muted small mb-4">{{ completion_rate }}% over selected range</p>
+      <canvas id="rateChart" height="200"></canvas>
+      <div class="mt-3">
+        <span style="font-size:2.5rem;font-weight:900;" class="gradient-text">{{ completion_rate }}%</span>
+        <p class="text-muted small mb-0">of scheduled habits done</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 fade-in-up delay-2">
+    <div class="card border-0 p-4 h-100">
+      <h5 class="fw-bold mb-1">Mood Trend</h5>
+      <p class="text-muted small mb-4">Your mood score — last 7 days</p>
+      <canvas id="moodChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4 fade-in-up delay-3">
+    <div class="card border-0 p-4 h-100">
+      <h5 class="fw-bold mb-3">Progress Summary</h5>
+      <div class="row g-3">
+        {% for label, val, color, icon in [
+          ('Total XP', current_user.xp, '#f59e0b', 'fa-bolt'),
+          ('Level', current_user.get_level_name(), '#6366f1', 'fa-layer-group'),
+          ('Streak', current_user.current_streak|string ~ 'd', '#ef4444', 'fa-fire'),
+          ('Badges', current_user.badges.count(), '#a855f7', 'fa-award'),
+          ('Habits', total_habits, '#10b981', 'fa-check-double'),
+          ('Focus Mins', total_focus, '#0ea5e9', 'fa-stopwatch')
+        ] %}
+        <div class="col-6">
+          <div class="p-2 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <div style="width:30px;height:30px;border-radius:8px;background:{{ color }}20;display:flex;align-items:center;justify-content:center;margin-bottom:6px;">
+              <i class="fa-solid {{ icon }}" style="color:{{ color }};font-size:.8rem;"></i>
+            </div>
+            <p class="fw-black mb-0 small" style="color:{{ color }};">{{ val }}</p>
+            <p class="text-muted mb-0" style="font-size:.68rem;">{{ label }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const labels   = {{ labels    | tojson }};
+const counts   = {{ counts    | tojson }};
+const xpData   = {{ xp_data   | tojson }};
+const moodLbls = {{ mood_labels | tojson }};
+const moodData = {{ mood_scores | tojson }};
+const rate     = {{ completion_rate }};
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+const gc = () => isDark() ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)';
+const tc = () => isDark() ? '#94a3b8' : '#64748b';
+const opts = (stepSize) => ({
+  responsive: true,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { grid: { color: gc() }, ticks: { color: tc(), maxTicksLimit: 10 } },
+    y: { grid: { color: gc() }, ticks: { color: tc(), stepSize: stepSize || 1 }, beginAtZero: true }
+  }
+});
+
+new Chart(document.getElementById('completionsChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ data: counts, backgroundColor: 'rgba(99,102,241,.8)', borderRadius: 6, borderSkipped: false }] },
+  options: opts(1)
+});
+new Chart(document.getElementById('xpChart'), {
+  type: 'line',
+  data: { labels, datasets: [{ data: xpData, borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,.1)', borderWidth: 3, pointBackgroundColor: '#a855f7', pointRadius: 4, fill: true, tension: .4 }] },
+  options: opts()
+});
+new Chart(document.getElementById('rateChart'), {
+  type: 'doughnut',
+  data: { datasets: [{ data: [rate, 100 - rate], backgroundColor: ['#6366f1', isDark() ? '#1e293b' : '#f1f5f9'], borderWidth: 0, borderRadius: 6 }] },
+  options: { responsive: true, cutout: '75%', plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('moodChart'), {
+  type: 'line',
+  data: { labels: moodLbls, datasets: [{ data: moodData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.1)', borderWidth: 3, pointRadius: 5, fill: true, tension: .4, spanGaps: true }] },
+  options: { ...opts(), scales: { x: { grid: { color: gc() }, ticks: { color: tc() } }, y: { min: 0, max: 5, grid: { color: gc() }, ticks: { color: tc(), stepSize: 1, callback: v => ['', '😣', '😔', '😐', '🙂', '😄'][v] || '' } } } }
+});
+</script>
+{% endblock %}

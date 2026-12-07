@@ -1,0 +1,207 @@
+{% extends 'layouts/base_public.html' %}
+{% block title %}Features{% endblock %}
+{% block extra_css %}
+<style>
+.page-hero { padding:140px 0 80px; background:linear-gradient(135deg,#f0f4ff,#faf0ff); }
+[data-theme="dark"] .page-hero { background:linear-gradient(135deg,#0f172a,#1a0533); }
+.feature-block { padding:5rem 0; }
+.feature-block:nth-child(even) { background:var(--surface); }
+.feature-big-icon { width:80px;height:80px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:2rem; }
+.feature-detail-card { background:var(--bg);border-radius:16px;padding:1.25rem 1.5rem;display:flex;align-items:flex-start;gap:1rem;margin-bottom:1rem; }
+.badge-preview { display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;font-size:1.3rem;margin:4px; }
+.level-row { display:flex;align-items:center;gap:1rem;padding:12px;border-radius:12px;background:var(--bg);margin-bottom:8px; }
+.level-bar { flex:1;height:8px;border-radius:99px;background:var(--border);overflow:hidden; }
+.level-bar-fill { height:100%;border-radius:99px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero text-center">
+  <div class="container">
+    <span class="hero-badge mb-3"><i class="fa-solid fa-star"></i> Full Feature List</span>
+    <h1 class="fw-black" style="font-size:clamp(2.5rem,5vw,4rem);">Every Feature You<br><span class="gradient-text">Need to Succeed</span></h1>
+    <p class="lead text-muted mt-3 mx-auto" style="max-width:600px;">A deep dive into every tool HabitHero offers to help you build and maintain powerful daily habits.</p>
+  </div>
+</section>
+
+<!-- Habit Tracking -->
+<section class="feature-block">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5" data-animate>
+        <div class="feature-big-icon mb-4" style="background:#6366f120;"><i class="fa-solid fa-check-double" style="color:#6366f1;"></i></div>
+        <h2 class="fw-black fs-1 mb-3"><span class="gradient-text">Habit Tracking</span></h2>
+        <p class="text-muted mb-4">The core of HabitHero. Create, manage, and complete habits effortlessly. Support for both daily and weekly habits across 10 categories.</p>
+        {% for item in ['Add unlimited habits with titles and descriptions','Categorise habits (Health, Learning, Productivity, etc.)','Daily and weekly frequency options','One-click completion with instant XP feedback','Search and filter your habit list','Habit detail page with full completion history'] %}
+        <div class="feature-detail-card"><i class="fa-solid fa-check-circle text-success mt-1 flex-shrink-0"></i><span class="small">{{ item }}</span></div>
+        {% endfor %}
+      </div>
+      <div class="col-lg-7" data-animate>
+        <div class="card border-0 p-4" style="border-radius:24px;">
+          <h6 class="fw-bold mb-3 text-muted small text-uppercase">Today's Habits</h6>
+          {% for title, cat, color, done in [('Morning Run','Health','#ef4444',True),('Read 30 mins','Learning','#3b82f6',True),('Meditate','Mindfulness','#a855f7',False),('Drink 8 glasses','Nutrition','#10b981',False)] %}
+          <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-2" style="background:var(--bg);">
+            <div style="width:8px;height:40px;border-radius:4px;background:{{ color }};flex-shrink:0;"></div>
+            <div class="flex-grow-1">
+              <p class="fw-semibold mb-0 small">{{ title }}</p>
+              <span class="badge" style="background:{{ color }}20;color:{{ color }};font-size:0.65rem;">{{ cat }}</span>
+            </div>
+            {% if done %}
+            <span class="badge bg-success rounded-pill px-3">Done ✓</span>
+            {% else %}
+            <button class="btn btn-sm btn-outline-primary rounded-pill px-3">Complete</button>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- XP System -->
+<section class="feature-block">
+  <div class="container">
+    <div class="row g-5 align-items-center flex-lg-row-reverse">
+      <div class="col-lg-5" data-animate>
+        <div class="feature-big-icon mb-4" style="background:#f59e0b20;"><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i></div>
+        <h2 class="fw-black fs-1 mb-3"><span class="gradient-text">XP System</span></h2>
+        <p class="text-muted mb-4">Every completed habit rewards you with Experience Points. Watch your XP bar grow and feel the satisfaction of measurable progress.</p>
+        {% for item in ['Earn 1–100 XP per habit (customisable)','Streak bonus XP for consecutive days','XP log showing complete history','Real-time XP counter in the navigation'] %}
+        <div class="feature-detail-card"><i class="fa-solid fa-bolt text-warning mt-1 flex-shrink-0"></i><span class="small">{{ item }}</span></div>
+        {% endfor %}
+      </div>
+      <div class="col-lg-7" data-animate>
+        <div class="card border-0 p-4 text-center" style="border-radius:24px;">
+          <h6 class="fw-bold mb-4 text-muted small text-uppercase">XP Progress</h6>
+          <div style="font-size:4rem;font-weight:900;" class="gradient-text mb-2">1,240 XP</div>
+          <p class="text-muted small mb-4">Total Experience Earned</p>
+          <div style="background:var(--bg);border-radius:12px;padding:1rem;margin-bottom:1rem;">
+            <div class="d-flex justify-content-between mb-2"><span class="small fw-semibold">Level Progress</span><span class="small text-muted">640 / 1000 XP</span></div>
+            <div style="background:var(--border);border-radius:99px;height:12px;overflow:hidden;"><div style="width:64%;height:100%;background:linear-gradient(135deg,#f59e0b,#fcd34d);border-radius:99px;"></div></div>
+          </div>
+          <div class="row g-2">
+            {% for label, val, color in [('Today','+30 XP','#10b981'),('This Week','+180 XP','#6366f1'),('This Month','+640 XP','#a855f7')] %}
+            <div class="col-4"><div style="background:{{ color }}15;border-radius:12px;padding:12px;"><p class="fw-bold mb-0" style="color:{{ color }};">{{ val }}</p><p class="text-muted mb-0" style="font-size:0.7rem;">{{ label }}</p></div></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Level System -->
+<section class="feature-block">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5" data-animate>
+        <div class="feature-big-icon mb-4" style="background:#a855f720;"><i class="fa-solid fa-layer-group" style="color:#a855f7;"></i></div>
+        <h2 class="fw-black fs-1 mb-3"><span class="gradient-text">Level System</span></h2>
+        <p class="text-muted mb-4">Climb through 8 unique levels as you accumulate XP. Each level represents a new tier of dedication and discipline.</p>
+        {% for level, xp, color in [('Novice','0–99 XP','#94a3b8'),('Beginner','100–299 XP','#22c55e'),('Apprentice','300–599 XP','#3b82f6'),('Journeyman','600–999 XP','#a855f7'),('Expert','1000–1999 XP','#f59e0b'),('Master','2000–3999 XP','#ef4444'),('Grandmaster','4000–9999 XP','#6366f1'),('Legend','10000+ XP','#f43f5e')] %}
+        <div class="level-row">
+          <div style="width:36px;height:36px;border-radius:10px;background:{{ color }}20;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid fa-star" style="color:{{ color }};font-size:0.9rem;"></i></div>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between mb-1"><span class="fw-semibold small">{{ level }}</span><span class="text-muted" style="font-size:0.7rem;">{{ xp }}</span></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="col-lg-7" data-animate>
+        <div class="card border-0 p-4" style="border-radius:24px;background:linear-gradient(135deg,#6366f1,#a855f7);color:white;">
+          <h5 class="fw-bold mb-4">Your Level Journey</h5>
+          {% for level, pct, xp in [('Novice',100,'0 XP'),('Beginner',100,'100 XP'),('Apprentice',100,'300 XP'),('Journeyman',65,'600 XP'),('Expert',0,'1000 XP')] %}
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="fw-semibold small" style="width:90px;flex-shrink:0;">{{ level }}</span>
+            <div style="flex:1;background:rgba(255,255,255,0.2);border-radius:99px;height:8px;overflow:hidden;"><div style="width:{{ pct }}%;height:100%;background:white;border-radius:99px;opacity:{{ '1' if pct==100 else '0.7' }};"></div></div>
+            <span style="font-size:0.7rem;opacity:0.8;width:50px;text-align:right;">{{ xp }}</span>
+          </div>
+          {% endfor %}
+          <p class="mt-3 mb-0 small opacity-75">Currently at <strong>Journeyman</strong> — 640/1000 XP to Expert</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Streaks + Badges -->
+<section class="feature-block">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-6" data-animate>
+        <div class="card border-0 p-4 h-100" style="border-radius:24px;border-top:4px solid #ef4444 !important;">
+          <div class="feature-big-icon mb-3" style="background:#ef444420;"><i class="fa-solid fa-fire" style="color:#ef4444;font-size:1.8rem;"></i></div>
+          <h3 class="fw-black mb-2">Daily Streaks</h3>
+          <p class="text-muted mb-3">Your streak counts consecutive days of habit completion. Build momentum and watch your longest streak grow.</p>
+          {% for item in ['Current streak & longest streak tracked','Streak bonus XP incentives','Calendar heatmap showing streak history','Streak badges at 3, 7, 14, and 30 days'] %}
+          <div class="d-flex gap-2 mb-2"><i class="fa-solid fa-fire text-danger flex-shrink-0 mt-1" style="font-size:0.8rem;"></i><span class="text-muted small">{{ item }}</span></div>
+          {% endfor %}
+          <div class="mt-4 p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#ef444420,#f59e0b20);">
+            <span style="font-size:3rem;font-weight:900;background:linear-gradient(135deg,#ef4444,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🔥 21</span>
+            <p class="text-muted mb-0 small">Day Streak</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6" data-animate>
+        <div class="card border-0 p-4 h-100" style="border-radius:24px;border-top:4px solid #f59e0b !important;">
+          <div class="feature-big-icon mb-3" style="background:#f59e0b20;"><i class="fa-solid fa-award" style="color:#f59e0b;font-size:1.8rem;"></i></div>
+          <h3 class="fw-black mb-2">Achievement Badges</h3>
+          <p class="text-muted mb-3">Unlock 11 unique achievement badges as you hit milestones. Collect them all and show off your dedication.</p>
+          <div class="d-flex flex-wrap justify-content-center mb-3">
+            {% for icon, color in [('fa-shoe-prints','#22c55e'),('fa-fire','#f59e0b'),('fa-hundred-points','#6366f1'),('fa-bolt','#3b82f6'),('fa-calendar-week','#a855f7'),('fa-trophy','#ef4444')] %}
+            <div class="badge-preview" style="background:{{ color }}20;border:2px solid {{ color }}30;">
+              <i class="fa-solid {{ icon }}" style="color:{{ color }};"></i>
+            </div>
+            {% endfor %}
+          </div>
+          {% for item in ['11 unique badges to unlock','Condition types: streak, XP, completions, level','Instant notification when badge earned','Displayed on your public profile'] %}
+          <div class="d-flex gap-2 mb-2"><i class="fa-solid fa-award text-warning flex-shrink-0 mt-1" style="font-size:0.8rem;"></i><span class="text-muted small">{{ item }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Analytics + Calendar + Profile + Dashboard -->
+<section class="feature-block">
+  <div class="container">
+    <div class="text-center mb-5" data-animate>
+      <h2 class="fw-black fs-1 mb-3">More Powerful <span class="gradient-text">Features</span></h2>
+    </div>
+    <div class="row g-4">
+      {% for icon, color, title, desc, items in [
+        ('fa-chart-line','#0ea5e9','Analytics Dashboard','Track your progress with beautiful charts and statistics.',['7-day completion bar chart','XP earned per day line chart','Overall completion rate %','Total habits & completions']),
+        ('fa-calendar','#8b5cf6','Calendar View','A full monthly calendar showing your habit completion heatmap.',['Interactive monthly calendar','Daily completion count per day','Colour intensity shows activity level','Click any day for detailed logs']),
+        ('fa-user','#f43f5e','Profile Page','A complete personal page showcasing your entire journey.',['Profile photo upload','Bio and personal details','Full stats: XP, level, streaks','All earned badges displayed']),
+        ('fa-chart-pie','#6366f1','User Dashboard','The command centre — everything at a glance the moment you log in.',['Welcome card with daily greeting','Today\'s habits list with quick complete','XP, level, and streak summary cards','Weekly progress chart & recent activity'])
+      ] %}
+      <div class="col-md-6 col-lg-3" data-animate>
+        <div class="card border-0 p-4 h-100" style="border-radius:20px;border-top:3px solid {{ color }} !important;">
+          <div style="width:52px;height:52px;border-radius:14px;background:{{ color }}20;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+            <i class="fa-solid {{ icon }}" style="color:{{ color }};font-size:1.3rem;"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{{ title }}</h5>
+          <p class="text-muted small mb-3">{{ desc }}</p>
+          {% for item in items %}
+          <div class="d-flex gap-2 mb-1"><i class="fa-solid fa-circle-dot mt-1 flex-shrink-0" style="color:{{ color }};font-size:0.5rem;"></i><span class="text-muted" style="font-size:0.8rem;">{{ item }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="py-5 text-center" style="background:var(--surface);">
+  <div class="container" data-animate>
+    <h2 class="fw-black fs-1 mb-3">Ready to Get Started?</h2>
+    <p class="text-muted lead mb-4">All features are completely free. No credit card required.</p>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-gradient btn-lg rounded-pill px-6 py-3 fw-bold">
+      <i class="fa-solid fa-rocket me-2"></i>Create Free Account
+    </a>
+  </div>
+</section>
+{% endblock %}
