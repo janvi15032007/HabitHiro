@@ -4,7 +4,7 @@ from app.models.habit import HabitCategory
 from app.models.system import ContactMessage, SiteSetting, Notification
 from app.models.user import PasswordReset
 
-app = create_app('development')
+app = create_app('production')
 
 
 with app.app_context():
