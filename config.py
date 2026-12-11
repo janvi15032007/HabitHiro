@@ -8,9 +8,11 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'habithero-secret-key-change-in-production'
+    # Use a local SQLite database when no hosted DATABASE_URL is configured.
+    # On Render's free filesystem this database is temporary and may reset on redeploy/restart.
     SQLALCHEMY_DATABASE_URI = (
         os.environ.get('DATABASE_URL') or
-        'mysql+pymysql://root:@localhost/habithero_db'
+        'sqlite:///' + os.path.join(BASE_DIR, 'habithero.db')
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     WTF_CSRF_ENABLED = True
