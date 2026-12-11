@@ -59,3 +59,9 @@ def create_app(config_name='default', config_class=None):
             return render_template('public/404.html'), 403
 
     return app
+
+
+# WSGI entry point for Render/Gunicorn.
+app = create_app('production')
+with app.app_context():
+    db.create_all()
